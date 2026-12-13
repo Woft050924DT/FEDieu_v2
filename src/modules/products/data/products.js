@@ -1,0 +1,83 @@
+import { categories } from '../../../helpers/catalog.js'
+
+export const products = [
+  {
+    id: 1,
+    category: categories[1].name,
+    name: 'Điếu tre chạm đồng Trung Vân',
+    price: 250000,
+    inStock: true,
+    variants: [
+      { name: 'Màu Cafe', imageIndex: 0 },
+      { name: 'Màu Nâu', imageIndex: 1 },
+      { name: 'Màu Đen', imageIndex: 2 },
+      { name: 'Màu Vàng', imageIndex: 3 },
+    ],
+    images: [
+      { src: '/Điếu đồng cafe.png', alt: 'Điếu tre chạm đồng màu cafe' },
+      { src: '/Điếu đồng nâu.png', alt: 'Điếu tre chạm đồng màu nâu' },
+      { src: '/Điếu đồng đen.png', alt: 'Điếu tre chạm đồng màu đen' },
+      { src: '/Điều đồng vàng.png', alt: 'Điếu tre chạm đồng màu vàng' },
+    ],
+    badge: 'Bán chạy',
+    description: 'Điếu tre Trung Vân kết hợp các chi tiết chạm đồng trang trí. Sản phẩm được hoàn thiện thủ công, có nhiều màu để lựa chọn.',
+    material: 'Tre tự nhiên và chi tiết đồng',
+    origin: 'Điếu Cày Trung Vân',
+  },
+  {
+    id: 2,
+    category: categories[2].name,
+    name: 'Điếu bát họa tiết',
+    price: 390000,
+    inStock: true,
+    variants: [],
+    images: [{ src: '/images/products/dieu-bat.jpg', alt: 'Điếu bát họa tiết' }],
+    badge: '',
+    description: 'Thiết kế điếu bát với họa tiết trang trí tinh tế.',
+    material: 'Gốm và tre',
+    origin: 'Điếu Cày Trung Vân',
+  },
+  {
+    id: 3,
+    category: categories[3].name,
+    name: 'Điếu cối thủ công',
+    price: 520000,
+    inStock: true,
+    variants: [],
+    images: [{ src: '/images/products/dieu-coi.jpg', alt: 'Điếu cối thủ công' }],
+    badge: 'Sản phẩm mới',
+    description: 'Sản phẩm thủ công với kiểu dáng chắc chắn và các chi tiết được chăm chút.',
+    material: 'Vật liệu tự nhiên',
+    origin: 'Điếu Cày Trung Vân',
+  },
+  {
+    id: 4,
+    category: categories[4].name,
+    name: 'Điếu gỗ chạm khắc',
+    price: 450000,
+    inStock: true,
+    variants: [],
+    images: [{ src: '/images/products/dieu-go.jpg', alt: 'Điếu gỗ chạm khắc' }],
+    badge: '',
+    description: 'Mẫu điếu gỗ có họa tiết chạm khắc, phù hợp làm quà tặng.',
+    material: 'Gỗ tự nhiên',
+    origin: 'Điếu Cày Trung Vân',
+  },
+  {
+    id: 5,
+    category: categories[5].name,
+    name: 'Điếu nứa gọn nhẹ',
+    price: 180000,
+    inStock: true,
+    variants: [],
+    images: [{ src: '/images/products/dieu-nua.jpg', alt: 'Điếu nứa gọn nhẹ' }],
+    badge: '',
+    description: 'Thiết kế từ nứa, nhẹ và thuận tiện để mang theo.',
+    material: 'Nứa tự nhiên',
+    origin: 'Điếu Cày Trung Vân',
+  },
+]
+
+export function formatPrice(price) {
+  return `${new Intl.NumberFormat('vi-VN').format(price)}đ`
+}
