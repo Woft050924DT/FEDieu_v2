@@ -1,10 +1,8 @@
 <script setup>
 import { computed } from "vue";
-import { formatPrice, products } from "../../products/data/products.js";
-import { useAuthStore } from "../../../stores/authStore.js";
+import { formatPrice } from "../../products/data/products.js";
 import AdminKpiCard from "../components/AdminKpiCard.vue";
-
-const { currentUser } = useAuthStore();
+import AdminRevenueChart from "../components/AdminRevenueChart.vue";
 
 // Dữ liệu đơn hàng mẫu cho Phase 2 (sẽ thay bằng orderStore ở Phase 4)
 const recentOrders = [
@@ -14,6 +12,8 @@ const recentOrders = [
     phone: "0912 345 678",
     itemSummary: "Điếu tre chạm đồng Trung Vân (Màu Cafe) × 1",
     total: 250000,
+    paymentMethod: "cod",
+    paymentStatus: "unpaid",
     status: "pending",
     createdAt: "Hôm nay, 14:20",
   },
@@ -23,6 +23,8 @@ const recentOrders = [
     phone: "0987 654 321",
     itemSummary: "Điếu cối thủ công × 1",
     total: 520000,
+    paymentMethod: "bank",
+    paymentStatus: "paid",
     status: "pending",
     createdAt: "Hôm nay, 11:05",
   },
@@ -32,6 +34,8 @@ const recentOrders = [
     phone: "0934 222 888",
     itemSummary: "Điếu gỗ chạm khắc × 2",
     total: 900000,
+    paymentMethod: "cod",
+    paymentStatus: "unpaid",
     status: "shipping",
     createdAt: "Hôm qua, 16:40",
   },
@@ -41,6 +45,8 @@ const recentOrders = [
     phone: "0905 111 999",
     itemSummary: "Điếu bát họa tiết × 1",
     total: 390000,
+    paymentMethod: "cod",
+    paymentStatus: "paid",
     status: "completed",
     createdAt: "Hôm qua, 09:15",
   },
@@ -50,10 +56,17 @@ const recentOrders = [
     phone: "0978 444 555",
     itemSummary: "Điếu tre chạm đồng Trung Vân (Màu Đen) × 2",
     total: 500000,
+    paymentMethod: "bank",
+    paymentStatus: "paid",
     status: "completed",
     createdAt: "12/12/2026",
   },
 ];
+
+const paymentMethodLabel = {
+  cod: "COD",
+  bank: "Chuyển khoản",
+};
 
 const statusConfig = {
   pending: {
@@ -88,12 +101,12 @@ const pendingCount = computed(
   () => recentOrders.filter((order) => order.status === "pending").length,
 );
 
-const activeProductsCount = computed(
-  () => products.filter((product) => product.inStock !== false).length,
+const shippingCount = computed(
+  () => recentOrders.filter((order) => order.status === "shipping").length,
 );
 
-const lowStockCount = computed(
-  () => products.filter((product) => product.inStock === false).length,
+const completedCount = computed(
+  () => recentOrders.filter((order) => order.status === "completed").length,
 );
 </script>
 
@@ -107,40 +120,44 @@ const lowStockCount = computed(
       <AdminKpiCard
         label="Doanh thu thực nhận"
         :value="formatPrice(completedRevenue)"
-        hint="Chỉ tính các đơn đã hoàn thành"
+        hint="Tính từ các đơn hoàn thành gần đây"
         accent="emerald"
       />
       <AdminKpiCard
         label="Đơn chờ xác nhận"
         :value="pendingCount"
-        hint="Cần gọi điện chốt đơn với khách"
+        hint="Bấm để lọc đơn chờ xác nhận →"
+        :to="{ name: 'admin-orders', query: { status: 'pending' } }"
         accent="amber"
       />
       <AdminKpiCard
-        label="Sản phẩm đang bán"
-        :value="activeProductsCount"
-        hint="Đang hiển thị trên Storefront"
+        label="Đơn đang đi"
+        :value="shippingCount"
+        hint="Bấm để lọc đơn đang giao →"
+        :to="{ name: 'admin-orders', query: { status: 'shipping' } }"
         accent="orange"
       />
       <AdminKpiCard
-        label="Tạm hết hàng"
-        :value="lowStockCount"
-        hint="Sản phẩm cần nhập thêm tồn kho"
-        accent="rose"
+        label="Đơn hoàn thành"
+        :value="completedCount"
+        hint="Bấm để xem đơn đã hoàn thành →"
+        :to="{ name: 'admin-orders', query: { status: 'completed' } }"
+        accent="emerald"
       />
     </section>
 
-    <!-- Main 2-column content -->
-    <div class="grid gap-6 xl:grid-cols-3">
-      <!-- Recent Orders -->
-      <section
-        class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs xl:col-span-2"
-      >
+    <!-- Revenue Area Chart -->
+    <AdminRevenueChart />
+
+    <!-- Recent Orders -->
+    <section
+      class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
+    >
         <header
           class="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6"
         >
           <div>
-            <h3 class="text-base font-extrabold text-slate-900">
+            <h3 class="text-base font-semibold text-slate-900">
               Đơn hàng mới nhất
             </h3>
             <p class="text-xs text-slate-500">
@@ -149,7 +166,7 @@ const lowStockCount = computed(
           </div>
           <RouterLink
             to="/admin/orders"
-            class="text-sm font-bold text-orange-600 hover:text-orange-700"
+            class="text-sm font-normal text-orange-600 hover:text-orange-700"
           >
             Xem tất cả →
           </RouterLink>
@@ -158,14 +175,15 @@ const lowStockCount = computed(
         <div class="overflow-x-auto">
           <table class="w-full min-w-[640px] text-left text-sm">
             <thead
-              class="border-b border-slate-100 bg-slate-50/70 text-xs font-bold uppercase tracking-wider text-slate-500"
+              class="border-b border-slate-100 bg-slate-50/70 text-xs font-normal uppercase tracking-wider text-slate-500"
             >
               <tr>
-                <th class="px-5 py-3">Mã đơn</th>
-                <th class="px-5 py-3">Khách hàng</th>
-                <th class="px-5 py-3">Sản phẩm</th>
-                <th class="px-5 py-3 text-right">Tổng tiền</th>
-                <th class="px-5 py-3 text-right">Trạng thái</th>
+                <th class="px-5 py-3 font-normal">Mã đơn</th>
+                <th class="px-5 py-3 font-normal">Khách hàng</th>
+                <th class="px-5 py-3 font-normal">Sản phẩm</th>
+                <th class="px-5 py-3 font-normal">Thanh toán</th>
+                <th class="px-5 py-3 text-right font-normal">Tổng tiền</th>
+                <th class="px-5 py-3 text-right font-normal">Trạng thái</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -174,14 +192,19 @@ const lowStockCount = computed(
                 :key="order.code"
                 class="transition hover:bg-slate-50/60"
               >
-                <td class="px-5 py-3.5 font-bold text-slate-900">
-                  #{{ order.code }}
+                <td class="px-5 py-3.5 font-normal text-slate-900">
+                  <RouterLink
+                    :to="{ name: 'admin-orders', query: { code: order.code } }"
+                    class="text-blue-600 transition hover:text-blue-700 hover:underline"
+                  >
+                    #{{ order.code }}
+                  </RouterLink>
                   <p class="mt-0.5 text-xs font-normal text-slate-400">
                     {{ order.createdAt }}
                   </p>
                 </td>
                 <td class="px-5 py-3.5">
-                  <p class="font-semibold text-slate-800">
+                  <p class="font-normal text-slate-800">
                     {{ order.customerName }}
                   </p>
                   <p class="text-xs text-slate-500">{{ order.phone }}</p>
@@ -192,12 +215,27 @@ const lowStockCount = computed(
                 >
                   {{ order.itemSummary }}
                 </td>
-                <td class="px-5 py-3.5 text-right font-bold text-slate-900">
+                <td class="px-5 py-3.5">
+                  <p class="text-slate-800">
+                    {{ paymentMethodLabel[order.paymentMethod] }}
+                  </p>
+                  <p
+                    class="mt-0.5 text-xs"
+                    :class="
+                      order.paymentStatus === 'paid'
+                        ? 'text-emerald-600'
+                        : 'text-slate-400'
+                    "
+                  >
+                    {{ order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thu" }}
+                  </p>
+                </td>
+                <td class="px-5 py-3.5 text-right font-normal text-slate-900">
                   {{ formatPrice(order.total) }}
                 </td>
                 <td class="px-5 py-3.5 text-right">
                   <span
-                    class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold"
+                    class="inline-flex rounded-full border px-2.5 py-1 text-xs font-normal"
                     :class="statusConfig[order.status]?.className"
                   >
                     {{ statusConfig[order.status]?.label }}
@@ -208,64 +246,5 @@ const lowStockCount = computed(
           </table>
         </div>
       </section>
-
-      <!-- Products Overview -->
-      <section
-        class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs"
-      >
-        <header
-          class="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4"
-        >
-          <div>
-            <h3 class="text-base font-extrabold text-slate-900">
-              Sản phẩm trên cửa hàng
-            </h3>
-            <p class="text-xs text-slate-500">
-              Tổng {{ products.length }} mẫu hiện có
-            </p>
-          </div>
-          <RouterLink
-            to="/admin/products"
-            class="text-sm font-bold text-orange-600 hover:text-orange-700"
-          >
-            Quản lý →
-          </RouterLink>
-        </header>
-
-        <ul class="divide-y divide-slate-100">
-          <li
-            v-for="product in products"
-            :key="product.id"
-            class="flex items-center gap-3.5 px-5 py-3.5"
-          >
-            <img
-              :src="product.images[0]?.src"
-              :alt="product.name"
-              class="size-12 shrink-0 rounded-xl bg-orange-50 object-cover"
-              @error="$event.target.style.display = 'none'"
-            />
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-bold text-slate-900">
-                {{ product.name }}
-              </p>
-              <p class="mt-0.5 text-xs text-slate-500">
-                {{ product.category }}
-                <span v-if="product.variants?.length">
-                  · {{ product.variants.length }} màu</span
-                >
-              </p>
-            </div>
-            <div class="shrink-0 text-right">
-              <p class="text-sm font-bold text-orange-600">
-                {{ formatPrice(product.price) }}
-              </p>
-              <span class="text-[11px] font-semibold text-emerald-600">
-                {{ product.inStock === false ? "Hết hàng" : "Còn hàng" }}
-              </span>
-            </div>
-          </li>
-        </ul>
-      </section>
-    </div>
   </div>
 </template>

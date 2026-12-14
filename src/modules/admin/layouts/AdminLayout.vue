@@ -40,8 +40,8 @@ async function handleLogout() {
       <div class="flex items-center gap-3 border-b border-slate-800 px-6 py-5">
         <img src="/image.png" alt="Điếu Cày Trung Vân" class="size-10 rounded-xl bg-white p-1 object-contain" />
         <div class="min-w-0">
-          <p class="truncate text-sm font-extrabold text-white">Điếu Cày Trung Vân</p>
-          <p class="text-xs font-semibold text-orange-400">Admin Portal</p>
+          <p class="truncate text-sm font-normal text-white">Điếu Cày Trung Vân</p>
+          <p class="text-xs font-normal text-orange-400">Admin Portal</p>
         </div>
       </div>
 
@@ -50,14 +50,14 @@ async function handleLogout() {
           v-for="item in navItems"
           :key="item.to"
           :to="item.to"
-          :exact-active-class="item.exact ? 'bg-orange-500 text-white font-bold shadow-sm' : ''"
-          :active-class="!item.exact ? 'bg-orange-500 text-white font-bold shadow-sm' : ''"
-          class="flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+          :exact-active-class="item.exact ? 'bg-orange-500 text-white shadow-sm' : ''"
+          :active-class="!item.exact ? 'bg-orange-500 text-white shadow-sm' : ''"
+          class="flex items-center justify-between rounded-xl px-4 py-3 text-sm font-normal text-slate-300 transition hover:bg-slate-800 hover:text-white"
         >
           <span>{{ item.label }}</span>
           <span
             v-if="item.badge"
-            class="rounded-full bg-orange-500/20 px-2 py-0.5 text-xs font-bold text-orange-300"
+            class="rounded-full bg-orange-500/20 px-2 py-0.5 text-xs font-normal text-orange-300"
           >
             {{ item.badge }}
           </span>
@@ -83,8 +83,8 @@ async function handleLogout() {
           <div class="flex items-center gap-3">
             <img src="/image.png" alt="Điếu Cày Trung Vân" class="size-9 rounded-xl bg-white p-1 object-contain" />
             <div>
-              <p class="text-sm font-extrabold text-white">Trung Vân</p>
-              <p class="text-xs font-semibold text-orange-400">Admin Portal</p>
+              <p class="text-sm font-normal text-white">Trung Vân</p>
+              <p class="text-xs font-normal text-orange-400">Admin Portal</p>
             </div>
           </div>
           <button
@@ -102,12 +102,12 @@ async function handleLogout() {
             v-for="item in navItems"
             :key="item.to"
             :to="item.to"
-            :exact-active-class="item.exact ? 'bg-orange-500 text-white font-bold' : ''"
-            :active-class="!item.exact ? 'bg-orange-500 text-white font-bold' : ''"
-            class="flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+            :exact-active-class="item.exact ? 'bg-orange-500 text-white' : ''"
+            :active-class="!item.exact ? 'bg-orange-500 text-white' : ''"
+            class="flex items-center justify-between rounded-xl px-4 py-3 text-sm font-normal text-slate-300 transition hover:bg-slate-800 hover:text-white"
           >
             <span>{{ item.label }}</span>
-            <span v-if="item.badge" class="rounded-full bg-orange-500/20 px-2 py-0.5 text-xs font-bold text-orange-300">
+            <span v-if="item.badge" class="rounded-full bg-orange-500/20 px-2 py-0.5 text-xs font-normal text-orange-300">
               {{ item.badge }}
             </span>
           </RouterLink>
@@ -140,20 +140,20 @@ async function handleLogout() {
             </svg>
           </button>
           <div>
-            <h1 class="text-lg font-extrabold text-slate-900 sm:text-xl">{{ pageTitle }}</h1>
+            <h1 class="text-lg font-semibold text-slate-900 sm:text-xl">{{ pageTitle }}</h1>
           </div>
         </div>
 
         <div class="flex items-center gap-3 sm:gap-4">
           <div class="hidden text-right sm:block">
-            <p class="text-sm font-bold text-slate-900">{{ currentUser?.name || currentUser?.username || 'Quản trị viên' }}</p>
-            <span class="inline-block rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-orange-600">
+            <p class="text-sm font-normal text-slate-900">{{ currentUser?.name || currentUser?.username || 'Quản trị viên' }}</p>
+            <span class="inline-block rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-normal uppercase tracking-wider text-orange-600">
               {{ currentUser?.role || 'admin' }}
             </span>
           </div>
           <button
             type="button"
-            class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+            class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-normal text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
             @click="handleLogout"
           >
             Đăng xuất

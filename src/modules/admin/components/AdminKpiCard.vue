@@ -3,6 +3,7 @@ defineProps({
   label: { type: String, required: true },
   value: { type: [String, Number], required: true },
   hint: { type: String, default: '' },
+  to: { type: [String, Object], default: null },
   accent: {
     type: String,
     default: 'orange', // 'orange' | 'amber' | 'emerald' | 'rose'
@@ -18,7 +19,12 @@ const accentClasses = {
 </script>
 
 <template>
-  <article class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+  <component
+    :is="to ? 'RouterLink' : 'article'"
+    :to="to || undefined"
+    class="block rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs transition"
+    :class="to ? 'cursor-pointer hover:border-orange-300 hover:shadow-sm' : ''"
+  >
     <div class="flex items-start justify-between gap-3">
       <p class="text-sm font-semibold text-slate-500">{{ label }}</p>
       <span
@@ -27,7 +33,7 @@ const accentClasses = {
         aria-hidden="true"
       ></span>
     </div>
-    <p class="mt-3 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">{{ value }}</p>
-    <p v-if="hint" class="mt-2 text-xs font-medium text-slate-500">{{ hint }}</p>
-  </article>
+    <p class="mt-3 text-2xl font-normal tracking-tight text-slate-900 sm:text-3xl">{{ value }}</p>
+    <p v-if="hint" class="mt-2 text-xs font-normal text-slate-500">{{ hint }}</p>
+  </component>
 </template>
