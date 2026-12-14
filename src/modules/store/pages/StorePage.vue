@@ -1,18 +1,17 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import AppHeader from '../../../components/layout/AppHeader.vue'
 import CategoryNavigation from '../../../components/layout/CategoryNavigation.vue'
 import { categories } from '../../../helpers/catalog.js'
+import { useAuthStore } from '../../../stores/authStore.js'
 import CartDrawer from '../../cart/components/CartDrawer.vue'
 import LandingPage from '../../landingPage/LandingPage.vue'
 import ProductCatalogPage from '../../products/pages/ProductCatalogPage.vue'
 import ProductDetailPage from '../../products/pages/ProductDetailPage.vue'
 
-defineProps({
-  user: { type: Object, default: null },
-})
-
-defineEmits(['open-login', 'logout'])
+const router = useRouter()
+const { currentUser, logoutSession } = useAuthStore()
 
 const CART_STORAGE_KEY = 'dieu_cart_items'
 const activeCategory = ref(categories[0].name)
@@ -68,6 +67,11 @@ function removeCartItem(key) {
 function clearCart() {
   cartItems.value = []
 }
+
+async function handleLogout() {
+  await logoutSession()
+  router.push('/')
+}
 </script>
 
 <template>
@@ -76,11 +80,11 @@ function clearCart() {
       <AppHeader
         :categories="categories"
         :active-category="activeCategory"
-        :user="user"
+        :user="currentUser"
         :cart-count="cartCount"
         @select-category="selectCategory"
-        @open-login="$emit('open-login')"
-        @logout="$emit('logout')"
+        @open-login="router.push('/dang-nhap')"
+        @logout="handleLogout"
         @open-cart="isCartOpen = true"
       />
       <CategoryNavigation

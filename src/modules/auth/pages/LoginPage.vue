@@ -1,8 +1,10 @@
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { authApi } from '../api/authApi.js'
+import { setAuthSession } from '../../../stores/authStore.js'
 
-const emit = defineEmits(['go-to-store', 'login-success'])
+const router = useRouter()
 
 const username = ref('')
 const password = ref('')
@@ -26,7 +28,8 @@ async function handleSubmit() {
     return
   }
 
-  emit('login-success', data)
+  setAuthSession(data)
+  router.push('/')
 }
 </script>
 
@@ -38,29 +41,29 @@ async function handleSubmit() {
         <div class="absolute -right-12 -top-12 size-64 rounded-full border border-white/20"></div>
         <div class="absolute -bottom-36 -left-24 size-96 rounded-full bg-orange-400/60"></div>
 
-        <button type="button" class="relative z-10 flex w-fit items-center gap-3" @click="emit('go-to-store')" aria-label="Về cửa hàng ShopVui">
-          <span class="grid size-11 place-items-center rounded-2xl bg-white text-xl font-black text-orange-500">S</span>
-          <span class="text-2xl font-extrabold tracking-tight">shop<span class="text-orange-100">vui</span></span>
+        <button type="button" class="relative z-10 flex w-fit items-center gap-3" aria-label="Về cửa hàng Điếu Cày Trung Vân" @click="router.push('/')">
+          <img src="/image.png" alt="Điếu Cày Trung Vân" class="size-12 rounded-2xl bg-white p-1 object-contain" />
+          <span class="text-2xl font-extrabold tracking-tight">Điếu Cày <span class="text-orange-100">Trung Vân</span></span>
         </button>
 
         <div class="relative z-10 max-w-md pb-10">
           <div class="mb-7 grid size-16 place-items-center rounded-2xl bg-white/15 text-3xl backdrop-blur-sm">✦</div>
-          <p class="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-orange-100">Mua sắm vui mỗi ngày</p>
+          <p class="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-orange-100">Thủ công tinh xảo</p>
           <h1 class="text-4xl font-extrabold leading-tight tracking-tight xl:text-5xl">Chào bạn quay trở lại!</h1>
-          <p class="mt-5 max-w-sm leading-7 text-orange-50">Đăng nhập để khám phá những món đồ bạn yêu thích và theo dõi đơn hàng dễ dàng.</p>
+          <p class="mt-5 max-w-sm leading-7 text-orange-50">Đăng nhập để khám phá bộ sưu tập Điếu Cày Trung Vân và theo dõi đơn hàng dễ dàng.</p>
         </div>
 
-        <p class="relative z-10 text-sm text-orange-100">© 2026 ShopVui. Mua sắm theo cách của bạn.</p>
+        <p class="relative z-10 text-sm text-orange-100">© 2026 Điếu Cày Trung Vân. Chế tác thủ công Việt Nam.</p>
       </section>
 
       <section class="flex items-center justify-center px-5 py-10 sm:px-12 lg:px-14 xl:px-20">
         <div class="w-full max-w-md">
-          <button type="button" class="mb-10 flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-orange-600 lg:hidden" @click="emit('go-to-store')">
+          <button type="button" class="mb-10 flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-orange-600 lg:hidden" @click="router.push('/')">
             <span aria-hidden="true">←</span> Về cửa hàng
           </button>
 
           <div class="mb-9">
-            <p class="mb-2 text-sm font-bold uppercase tracking-[0.18em] text-orange-500">Tài khoản ShopVui</p>
+            <p class="mb-2 text-sm font-bold uppercase tracking-[0.18em] text-orange-500">Tài khoản khách hàng</p>
             <h2 class="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">Đăng nhập</h2>
             <p class="mt-3 text-slate-500">Chào mừng bạn trở lại. Nhập thông tin để tiếp tục.</p>
           </div>
