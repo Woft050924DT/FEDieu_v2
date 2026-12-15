@@ -1,6 +1,9 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { formatPrice } from '../data/products.js'
+import {
+  formatUnitPrice,
+  getCategoryPath,
+} from '../../../stores/catalogStore.js'
 
 const props = defineProps({ product: { type: Object, required: true } })
 const emit = defineEmits(['back', 'add-to-cart', 'buy-now'])
@@ -10,49 +13,99 @@ const selectedImageIndex = ref(0)
 const selectedVariantIndex = ref(0)
 const imageErrors = ref({})
 const addedToCart = ref(false)
+const contactNotice = ref(false)
 let addedTimer = null
 
 const productImages = computed(() => props.product.images || [])
 const productVariants = computed(() => props.product.variants || [])
+const hasVariants = computed(() => productVariants.value.length > 0)
+const activeVariantObj = computed(() =>
+  hasVariants.value ? productVariants.value[selectedVariantIndex.value] || null : null
+)
 const selectedImage = computed(() => productImages.value[selectedImageIndex.value])
-const selectedVariant = computed(() => productVariants.value[selectedVariantIndex.value]?.name || '')
+const selectedVariant = computed(() => activeVariantObj.value?.name || '')
+const categoryLabel = computed(
+  () => getCategoryPath(props.product.categoryId) || props.product.category || ''
+)
+
+const currentPrice = computed(() => {
+  if (hasVariants.value) {
+    return Math.max(0, Number(activeVariantObj.value?.price) || 0)
+  }
+  return Math.max(0, Number(props.product.price) || 0)
+})
+
+const currentStock = computed(() => {
+  if (hasVariants.value) {
+    return Math.max(0, Number(activeVariantObj.value?.stock) || 0)
+  }
+  return Math.max(0, Number(props.product.stock) || 0)
+})
+
+const isContactPrice = computed(() => currentPrice.value === 0)
+const isOutOfStock = computed(() => currentStock.value <= 0)
+
+function pickInitialVariant() {
+  if (!hasVariants.value) {
+    selectedVariantIndex.value = 0
+    selectedImageIndex.value = 0
+    return
+  }
+  const firstAvailable = productVariants.value.findIndex((v) => (Number(v.stock) || 0) > 0)
+  const idx = firstAvailable !== -1 ? firstAvailable : 0
+  selectedVariantIndex.value = idx
+  const variant = productVariants.value[idx]
+  selectedImageIndex.value = typeof variant?.imageIndex === 'number' ? variant.imageIndex : 0
+}
 
 watch(
   () => props.product.id,
   () => {
     quantity.value = 1
-    selectedImageIndex.value = 0
-    selectedVariantIndex.value = 0
     imageErrors.value = {}
     addedToCart.value = false
-  }
+    contactNotice.value = false
+    pickInitialVariant()
+  },
+  { immediate: true }
 )
 
 function selectImage(index) {
   selectedImageIndex.value = index
-  const matchedVariant = productVariants.value.findIndex((v) => v.imageIndex === index)
+  const matchedVariant = productVariants.value.findIndex(
+    (v) => v.imageIndex === index && (Number(v.stock) || 0) > 0
+  )
   if (matchedVariant !== -1) selectedVariantIndex.value = matchedVariant
   addedToCart.value = false
 }
 
 function selectVariant(index) {
-  selectedVariantIndex.value = index
   const variant = productVariants.value[index]
-  if (variant && typeof variant.imageIndex === 'number') {
+  if (!variant || (Number(variant.stock) || 0) <= 0) return
+  selectedVariantIndex.value = index
+  if (typeof variant.imageIndex === 'number' && variant.imageIndex < productImages.value.length) {
     selectedImageIndex.value = variant.imageIndex
   }
+  if (quantity.value > currentStock.value) {
+    quantity.value = Math.max(1, currentStock.value)
+  }
   addedToCart.value = false
+  contactNotice.value = false
 }
 
 function changeQuantity(amount) {
-  quantity.value = Math.max(1, quantity.value + amount)
+  const maxQty = Math.max(1, currentStock.value)
+  quantity.value = Math.min(maxQty, Math.max(1, quantity.value + amount))
   addedToCart.value = false
 }
 
 function addToCart() {
+  if (isOutOfStock.value || isContactPrice.value) return
   emit('add-to-cart', {
     product: props.product,
     variant: selectedVariant.value,
+    unitPrice: currentPrice.value,
+    variantImage: selectedImage.value?.src || productImages.value[0]?.src || '',
     quantity: quantity.value,
   })
   addedToCart.value = true
@@ -63,9 +116,12 @@ function addToCart() {
 }
 
 function buyNow() {
+  if (isOutOfStock.value || isContactPrice.value) return
   emit('buy-now', {
     product: props.product,
     variant: selectedVariant.value,
+    unitPrice: currentPrice.value,
+    variantImage: selectedImage.value?.src || productImages.value[0]?.src || '',
     quantity: quantity.value,
   })
 }
@@ -90,7 +146,7 @@ function buyNow() {
           <div v-else class="grid size-full place-items-center p-8 text-center">
             <div>
               <span class="mx-auto grid size-32 place-items-center rounded-full border-4 border-amber-300 bg-white/80 text-7xl font-black italic text-orange-800 shadow-lg">D</span>
-              <span class="mt-5 block font-bold uppercase tracking-widest text-orange-800">{{ product.category }}</span>
+              <span class="mt-5 block font-bold uppercase tracking-widest text-orange-800">{{ categoryLabel }}</span>
             </div>
           </div>
           <span v-if="product.badge" class="absolute left-4 top-4 rounded-full bg-orange-500 px-4 py-2 text-sm font-bold text-white">{{ product.badge }}</span>
@@ -118,14 +174,17 @@ function buyNow() {
 
       <div class="flex flex-col py-1 lg:py-4">
         <div class="flex items-center justify-between gap-3">
-          <p class="text-sm font-bold uppercase tracking-[0.18em] text-orange-600">{{ product.category }}</p>
-          <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-            {{ product.inStock === false ? 'Tạm hết hàng' : 'Còn hàng' }}
+          <p class="text-sm font-bold uppercase tracking-[0.18em] text-orange-600">{{ categoryLabel }}</p>
+          <span
+            class="rounded-full px-3 py-1 text-xs font-semibold"
+            :class="isOutOfStock ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'"
+          >
+            {{ isOutOfStock ? 'Tạm hết hàng' : `Còn ${currentStock} sản phẩm` }}
           </span>
         </div>
 
         <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">{{ product.name }}</h1>
-        <p class="mt-5 text-3xl font-black text-orange-600">{{ formatPrice(product.price) }}</p>
+        <p class="mt-5 text-3xl font-black text-orange-600">{{ formatUnitPrice(currentPrice) }}</p>
 
         <div class="mt-7 border-y border-slate-100 py-5">
           <h2 class="text-base font-bold text-slate-900">Mô tả sản phẩm</h2>
@@ -144,49 +203,71 @@ function buyNow() {
           <div class="flex flex-wrap gap-2.5">
             <button
               v-for="(variant, index) in productVariants"
-              :key="variant.name"
+              :key="variant.id || variant.name"
               type="button"
-              class="rounded-xl border px-4 py-2 text-sm font-semibold transition"
-              :class="selectedVariantIndex === index
+              :disabled="(Number(variant.stock) || 0) <= 0"
+              class="rounded-xl border px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
+              :class="selectedVariantIndex === index && (Number(variant.stock) || 0) > 0
                 ? 'border-orange-500 bg-orange-50 text-orange-700 ring-2 ring-orange-100'
                 : 'border-slate-200 bg-white text-slate-700 hover:border-orange-300'"
               :aria-pressed="selectedVariantIndex === index"
               @click="selectVariant(index)"
             >
-              {{ variant.name }}
+              <span :class="{ 'line-through': (Number(variant.stock) || 0) <= 0 }">{{ variant.name }}</span>
+              <span v-if="(Number(variant.stock) || 0) <= 0" class="ml-1.5 text-[11px] font-normal">(Hết hàng)</span>
             </button>
           </div>
         </div>
 
-        <div class="mt-7 flex items-center gap-4">
-          <span class="font-semibold text-slate-700">Số lượng</span>
-          <div class="inline-flex items-center rounded-xl border border-slate-200">
-            <button type="button" class="grid size-11 place-items-center text-xl text-slate-600 hover:text-orange-600" aria-label="Giảm số lượng" @click="changeQuantity(-1)">−</button>
-            <span class="min-w-10 text-center font-semibold" aria-live="polite">{{ quantity }}</span>
-            <button type="button" class="grid size-11 place-items-center text-xl text-slate-600 hover:text-orange-600" aria-label="Tăng số lượng" @click="changeQuantity(1)">+</button>
+        <template v-if="isContactPrice">
+          <div class="mt-7 rounded-2xl border border-orange-200 bg-orange-50/70 p-4">
+            <p class="text-sm font-medium text-orange-900">
+              Sản phẩm này có giá <strong>Liên hệ</strong> (không đặt mua trực tiếp). Vui lòng liên hệ shop để được tư vấn và báo giá.
+            </p>
+            <button
+              type="button"
+              class="mt-3 w-full rounded-xl bg-orange-600 px-6 py-3.5 font-bold text-white shadow-lg shadow-orange-200 transition hover:bg-orange-700"
+              @click="contactNotice = true"
+            >
+              Liên hệ báo giá
+            </button>
+            <p v-if="contactNotice" class="mt-2.5 text-center text-xs font-medium text-orange-800">
+              Hotline / Zalo Điếu Cày Trung Vân: <strong>0912 345 678</strong> (Hỗ trợ 8:00 – 21:00)
+            </p>
           </div>
-        </div>
+        </template>
 
-        <div class="mt-7 grid gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            :disabled="product.inStock === false"
-            class="w-full rounded-xl border-2 border-orange-600 bg-white px-6 py-4 font-bold text-orange-600 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
-            @click="addToCart"
-          >
-            {{ addedToCart ? '✓ Đã thêm vào giỏ' : 'Thêm vào giỏ hàng' }}
-          </button>
-          <button
-            type="button"
-            :disabled="product.inStock === false"
-            class="w-full rounded-xl bg-orange-600 px-6 py-4 font-bold text-white shadow-lg shadow-orange-200 transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
-            @click="buyNow"
-          >
-            Mua ngay
-          </button>
-        </div>
+        <template v-else>
+          <div class="mt-7 flex items-center gap-4">
+            <span class="font-semibold text-slate-700">Số lượng</span>
+            <div class="inline-flex items-center rounded-xl border border-slate-200">
+              <button type="button" :disabled="isOutOfStock" class="grid size-11 place-items-center text-xl text-slate-600 hover:text-orange-600 disabled:opacity-40" aria-label="Giảm số lượng" @click="changeQuantity(-1)">−</button>
+              <span class="min-w-10 text-center font-semibold" aria-live="polite">{{ quantity }}</span>
+              <button type="button" :disabled="isOutOfStock || quantity >= currentStock" class="grid size-11 place-items-center text-xl text-slate-600 hover:text-orange-600 disabled:opacity-40" aria-label="Tăng số lượng" @click="changeQuantity(1)">+</button>
+            </div>
+          </div>
 
-        <p class="mt-3 text-center text-sm text-slate-500">Tạm tính: <span class="font-bold text-slate-800">{{ formatPrice(product.price * quantity) }}</span></p>
+          <div class="mt-7 grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              :disabled="isOutOfStock"
+              class="w-full rounded-xl border-2 border-orange-600 bg-white px-6 py-4 font-bold text-orange-600 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+              @click="addToCart"
+            >
+              {{ addedToCart ? '✓ Đã thêm vào giỏ' : 'Thêm vào giỏ hàng' }}
+            </button>
+            <button
+              type="button"
+              :disabled="isOutOfStock"
+              class="w-full rounded-xl bg-orange-600 px-6 py-4 font-bold text-white shadow-lg shadow-orange-200 transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+              @click="buyNow"
+            >
+              Mua ngay
+            </button>
+          </div>
+
+          <p class="mt-3 text-center text-sm text-slate-500">Tạm tính: <span class="font-bold text-slate-800">{{ formatUnitPrice(currentPrice * quantity) }}</span></p>
+        </template>
 
         <ul class="mt-6 grid gap-2 rounded-2xl bg-slate-50 p-4 text-xs text-slate-600 sm:grid-cols-3">
           <li>✓ Kiểm tra hàng trước khi nhận</li>

@@ -9,6 +9,7 @@ const isInitialized = ref(false)
 
 export const isAuthenticated = computed(() => Boolean(currentUser.value))
 export const isAdminUser = computed(() => ADMIN_ROLES.includes(currentUser.value?.role))
+export const isExactAdmin = computed(() => currentUser.value?.role === 'admin')
 
 export function setAuthSession(session) {
   setAccessToken(session?.accessToken || null)
@@ -44,6 +45,7 @@ export function useAuthStore() {
     currentUser,
     isAuthenticated,
     isAdminUser,
+    isExactAdmin,
     setAuthSession,
     clearAuthSession,
     restoreAuthSession,

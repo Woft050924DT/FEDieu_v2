@@ -9,8 +9,8 @@ defineProps({
 const emit = defineEmits(['select-category'])
 const isOpen = ref(false)
 
-function selectCategory(categoryName) {
-  emit('select-category', categoryName)
+function selectCategory(categoryId) {
+  emit('select-category', categoryId)
   isOpen.value = false
 }
 </script>
@@ -31,18 +31,20 @@ function selectCategory(categoryName) {
       </svg>
     </button>
 
-    <div v-if="isOpen" class="absolute left-0 top-full z-50 mt-4 min-w-56 rounded-xl border border-slate-100 bg-white p-2 shadow-xl">
+    <div v-if="isOpen" class="absolute left-0 top-full z-50 mt-4 max-h-[70vh] min-w-64 overflow-y-auto rounded-xl border border-slate-100 bg-white p-2 shadow-xl">
       <button
         v-for="category in categories"
-        :key="category.name"
+        :key="category.id"
         type="button"
-        class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition hover:bg-orange-50 hover:text-orange-700"
-        :class="activeCategory === category.name ? 'bg-orange-50 font-semibold text-orange-700' : 'text-slate-700'"
-        :aria-pressed="activeCategory === category.name"
-        @click="selectCategory(category.name)"
+        class="flex w-full items-center gap-2.5 rounded-lg py-2.5 pr-3 text-left text-sm transition hover:bg-orange-50 hover:text-orange-700"
+        :class="activeCategory === category.id ? 'bg-orange-50 font-semibold text-orange-700' : 'text-slate-700'"
+        :style="{ paddingLeft: `${12 + (category.depth || 0) * 16}px` }"
+        :aria-pressed="activeCategory === category.id"
+        @click="selectCategory(category.id)"
       >
+        <span v-if="category.depth" class="text-xs text-slate-300" aria-hidden="true">↳</span>
         <span class="w-5 text-center" aria-hidden="true">{{ category.icon }}</span>
-        {{ category.name }}
+        <span class="truncate">{{ category.name }}</span>
       </button>
     </div>
   </div>

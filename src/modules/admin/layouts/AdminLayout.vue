@@ -5,18 +5,25 @@ import { useAuthStore } from '../../../stores/authStore.js'
 
 const route = useRoute()
 const router = useRouter()
-const { currentUser, logoutSession } = useAuthStore()
+const { currentUser, isExactAdmin, logoutSession } = useAuthStore()
 
 const isMobileMenuOpen = ref(false)
 const pendingOrdersCount = 2
 
-const navItems = [
-  { to: '/admin', label: 'Tổng quan', exact: true },
-  { to: '/admin/orders', label: 'Đơn hàng', badge: pendingOrdersCount },
-  { to: '/admin/products', label: 'Sản phẩm' },
-  { to: '/admin/categories', label: 'Danh mục' },
-  { to: '/admin/customers', label: 'Khách hàng' },
-]
+const navItems = computed(() => {
+  const items = [
+    { to: '/admin', label: 'Tổng quan', exact: true },
+    { to: '/admin/orders', label: 'Đơn hàng', badge: pendingOrdersCount },
+  ]
+  if (isExactAdmin.value) {
+    items.push(
+      { to: '/admin/products', label: 'Sản phẩm' },
+      { to: '/admin/categories', label: 'Danh mục' }
+    )
+  }
+  items.push({ to: '/admin/customers', label: 'Khách hàng' })
+  return items
+})
 
 const pageTitle = computed(() => route.meta.title || 'Tổng quan')
 

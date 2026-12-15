@@ -22,7 +22,7 @@ const form = reactive({
 })
 
 const totalAmount = computed(() =>
-  props.items.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
+  props.items.reduce((sum, item) => sum + (item.unitPrice ?? item.product.price) * item.quantity, 0)
 )
 
 watch(
@@ -67,12 +67,12 @@ function submitOrder() {
       <div v-if="step === 'cart'" class="flex flex-1 flex-col overflow-hidden">
         <div v-if="items.length" class="flex-1 space-y-4 overflow-y-auto p-6">
           <article v-for="item in items" :key="item.key" class="flex gap-4 rounded-2xl border border-slate-100 p-3">
-            <img :src="item.product.images[0]?.src" :alt="item.product.name" class="size-20 shrink-0 rounded-xl bg-orange-50 object-cover" />
+            <img :src="item.variantImage || item.product.images[0]?.src" :alt="item.product.name" class="size-20 shrink-0 rounded-xl bg-orange-50 object-cover" />
             <div class="flex min-w-0 flex-1 flex-col justify-between">
               <div>
                 <h3 class="truncate font-bold text-slate-900">{{ item.product.name }}</h3>
                 <p v-if="item.variant" class="mt-0.5 text-xs font-medium text-slate-500">Phân loại: {{ item.variant }}</p>
-                <p class="mt-1 text-sm font-bold text-orange-600">{{ formatPrice(item.product.price) }}</p>
+                <p class="mt-1 text-sm font-bold text-orange-600">{{ formatPrice(item.unitPrice ?? item.product.price) }}</p>
               </div>
               <div class="mt-2 flex items-center justify-between">
                 <div class="inline-flex items-center rounded-lg border border-slate-200">

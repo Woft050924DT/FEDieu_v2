@@ -1,16 +1,19 @@
 <script setup>
 import { computed } from 'vue'
 import ProductCard from '../components/ProductCard.vue'
-import { categories } from '../../../helpers/catalog.js'
-import { products } from '../data/products.js'
+import { ALL_CATEGORY_ID, useCatalogStore } from '../../../stores/catalogStore.js'
 
 const props = defineProps({ category: { type: String, required: true } })
 defineEmits(['select-product'])
 
-const visibleProducts = computed(() => {
-  if (props.category === categories[0].name) return products
-  return products.filter((product) => product.category === props.category)
+const { getCategoryPath, getStoreProductsByCategory } = useCatalogStore()
+
+const categoryHeading = computed(() => {
+  if (!props.category || props.category === ALL_CATEGORY_ID) return 'Tất cả sản phẩm'
+  return getCategoryPath(props.category) || 'Tất cả sản phẩm'
 })
+
+const visibleProducts = computed(() => getStoreProductsByCategory(props.category))
 </script>
 
 <template>
@@ -18,7 +21,7 @@ const visibleProducts = computed(() => {
     <div class="mb-6 flex items-end justify-between gap-4">
       <div>
         <p class="text-sm font-bold uppercase tracking-widest text-orange-600">Bộ sưu tập</p>
-        <h2 class="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ category }}</h2>
+        <h2 class="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">{{ categoryHeading }}</h2>
       </div>
       <a href="#san-pham" class="shrink-0 text-sm font-bold text-orange-600 hover:text-orange-700">Xem tất cả →</a>
     </div>
