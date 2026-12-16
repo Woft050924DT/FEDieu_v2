@@ -19,7 +19,6 @@ defineEmits(['select-category'])
       @click="$emit('select-category', category.id)"
     >
       <span v-if="category.depth" class="text-xs opacity-60" aria-hidden="true">↳</span>
-      <span aria-hidden="true">{{ category.icon }}</span>
       {{ category.name }}
     </button>
   </nav>

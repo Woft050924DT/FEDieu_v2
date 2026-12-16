@@ -1,14 +1,19 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import AdminLayout from '../modules/admin/layouts/AdminLayout.vue'
-import AdminCategoriesPage from '../modules/admin/pages/AdminCategoriesPage.vue'
-import AdminDashboardPage from '../modules/admin/pages/AdminDashboardPage.vue'
-import AdminLoginPage from '../modules/admin/pages/AdminLoginPage.vue'
-import AdminProductFormPage from '../modules/admin/pages/AdminProductFormPage.vue'
-import AdminProductsPage from '../modules/admin/pages/AdminProductsPage.vue'
-import AdminSectionPlaceholder from '../modules/admin/pages/AdminSectionPlaceholder.vue'
-import LoginPage from '../modules/auth/pages/LoginPage.vue'
-import StorePage from '../modules/store/pages/StorePage.vue'
-import { isAdminUser, isAuthenticated, isExactAdmin, restoreAuthSession } from '../stores/authStore.js'
+import { createRouter, createWebHistory } from "vue-router";
+import AdminLayout from "../modules/admin/layouts/AdminLayout.vue";
+import AdminCategoriesPage from "../modules/admin/pages/AdminCategoriesPage.vue";
+import AdminDashboardPage from "../modules/admin/pages/AdminDashboardPage.vue";
+import AdminLoginPage from "../modules/admin/pages/AdminLoginPage.vue";
+import AdminProductFormPage from "../modules/admin/pages/AdminProductFormPage.vue";
+import AdminProductsPage from "../modules/admin/pages/AdminProductsPage.vue";
+import AdminSectionPlaceholder from "../modules/admin/pages/AdminSectionPlaceholder.vue";
+import LoginPage from "../modules/auth/pages/LoginPage.vue";
+import StorePage from "../modules/store/pages/StorePage.vue";
+import {
+  isAdminUser,
+  isAuthenticated,
+  isExactAdmin,
+  restoreAuthSession,
+} from "../stores/authStore.js";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -43,25 +48,25 @@ const router = createRouter({
           name: "admin-products",
           component: AdminProductsPage,
           meta: {
-            title: 'Quản lý sản phẩm',
+            title: "Quản lý sản phẩm",
             requiresExactAdmin: true,
           },
         },
         {
-          path: 'products/new',
-          name: 'admin-product-new',
+          path: "products/new",
+          name: "admin-product-new",
           component: AdminProductFormPage,
           meta: {
-            title: 'Thêm sản phẩm mới',
+            title: "Thêm sản phẩm mới",
             requiresExactAdmin: true,
           },
         },
         {
-          path: 'products/:id',
-          name: 'admin-product-edit',
+          path: "products/:id",
+          name: "admin-product-edit",
           component: AdminProductFormPage,
           meta: {
-            title: 'Chỉnh sửa sản phẩm',
+            title: "Chỉnh sửa sản phẩm",
             requiresExactAdmin: true,
           },
         },
@@ -70,7 +75,7 @@ const router = createRouter({
           name: "admin-categories",
           component: AdminCategoriesPage,
           meta: {
-            title: 'Quản lý danh mục',
+            title: "Quản lý danh mục",
             requiresExactAdmin: true,
           },
         },
@@ -102,7 +107,7 @@ router.beforeEach(async (to) => {
       return { name: "store" };
     }
     if (to.meta.requiresExactAdmin && !isExactAdmin.value) {
-      return { name: 'admin-dashboard' }
+      return { name: "admin-dashboard" };
     }
   }
 

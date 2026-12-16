@@ -25,13 +25,69 @@ export function formatCurrency(price) {
   return `${new Intl.NumberFormat('vi-VN').format(price)}đ`
 }
 
+export function generateCategoryCode(name) {
+  const slug = slugify(name)
+  if (!slug) return 'DM'
+  return `DM-${slug.toUpperCase()}`
+}
+
 function createSeedCategories() {
   return [
-    { id: 'cat-1', name: 'Điếu tre', slug: 'dieu-tre', parentId: null, icon: '♙', sortOrder: 0, isActive: true },
-    { id: 'cat-2', name: 'Điếu bát', slug: 'dieu-bat', parentId: null, icon: '♘', sortOrder: 1, isActive: true },
-    { id: 'cat-3', name: 'Điếu cối', slug: 'dieu-coi', parentId: null, icon: '♗', sortOrder: 2, isActive: true },
-    { id: 'cat-4', name: 'Điếu gỗ', slug: 'dieu-go', parentId: null, icon: '♖', sortOrder: 3, isActive: true },
-    { id: 'cat-5', name: 'Điếu nứa', slug: 'dieu-nua', parentId: null, icon: '♔', sortOrder: 4, isActive: true },
+    {
+      id: 'cat-1',
+      name: 'Điếu tre',
+      code: 'DM-TRE',
+      note: 'Các dòng điếu cày làm từ tre già, tre gai tuyển chọn',
+      slug: 'dieu-tre',
+      parentId: null,
+      icon: '♙',
+      sortOrder: 0,
+      isActive: true,
+    },
+    {
+      id: 'cat-2',
+      name: 'Điếu bát',
+      code: 'DM-BAT',
+      note: 'Điếu bát gốm sứ, men rạn cổ truyền thống',
+      slug: 'dieu-bat',
+      parentId: null,
+      icon: '♘',
+      sortOrder: 1,
+      isActive: true,
+    },
+    {
+      id: 'cat-3',
+      name: 'Điếu cối',
+      code: 'DM-COI',
+      note: 'Điếu cối gọn nhẹ, tiện mang theo',
+      slug: 'dieu-coi',
+      parentId: null,
+      icon: '♗',
+      sortOrder: 2,
+      isActive: true,
+    },
+    {
+      id: 'cat-4',
+      name: 'Điếu gỗ',
+      code: 'DM-GO',
+      note: 'Điếu gỗ quý chạm khắc thủ công',
+      slug: 'dieu-go',
+      parentId: null,
+      icon: '♖',
+      sortOrder: 3,
+      isActive: true,
+    },
+    {
+      id: 'cat-5',
+      name: 'Điếu nứa',
+      code: 'DM-NUA',
+      note: 'Điếu nứa ống dài, kêu giòn, hút êm',
+      slug: 'dieu-nua',
+      parentId: null,
+      icon: '♔',
+      sortOrder: 4,
+      isActive: true,
+    },
   ]
 }
 
@@ -98,7 +154,16 @@ function loadFromStorage(key, fallbackFactory) {
 }
 
 const seedCats = createSeedCategories()
-const categories = ref(loadFromStorage(STORAGE_CATEGORIES_KEY, () => seedCats))
+const seedById = new Map(seedCats.map((c) => [c.id, c]))
+const loadedCategories = loadFromStorage(STORAGE_CATEGORIES_KEY, () => seedCats).map((cat) => {
+  const fallback = seedById.get(cat.id)
+  return {
+    ...cat,
+    code: cat.code || fallback?.code || generateCategoryCode(cat.name),
+    note: typeof cat.note === 'string' ? cat.note : (fallback?.note || ''),
+  }
+})
+const categories = ref(loadedCategories)
 const products = ref(loadFromStorage(STORAGE_PRODUCTS_KEY, () => createSeedProducts(seedCats)))
 
 function persistCategories() {
@@ -324,7 +389,7 @@ function normalizeSiblingOrder(parentId) {
   })
 }
 
-export function createCategory({ name, parentId = null, icon = '◈', isActive = true }) {
+export function createCategory({ name, code = '', note = '', parentId = null, icon = '◈', isActive = true }) {
   const trimmed = String(name || '').trim()
   if (!trimmed) return { error: 'Vui lòng nhập tên danh mục.' }
 
@@ -340,10 +405,13 @@ export function createCategory({ name, parentId = null, icon = '◈', isActive =
     return { error: 'Tên danh mục đã tồn tại trong cùng cấp danh mục cha.' }
   }
 
+  const normalizedCode = String(code || '').trim().toUpperCase() || generateCategoryCode(trimmed)
   const siblings = getSiblings(normalizedParent)
   const newCat = {
     id: generateId('cat'),
     name: trimmed,
+    code: normalizedCode,
+    note: String(note || '').trim(),
     slug: ensureUniqueCategorySlug(trimmed),
     parentId: normalizedParent,
     icon: String(icon || '◈').trim() || '◈',
@@ -356,7 +424,7 @@ export function createCategory({ name, parentId = null, icon = '◈', isActive =
   return { data: newCat, error: null }
 }
 
-export function updateCategory(id, { name, parentId = null, icon, isActive }) {
+export function updateCategory(id, { name, code, note, parentId = null, icon, isActive }) {
   const target = getCategoryById(id)
   if (!target) return { error: 'Không tìm thấy danh mục.' }
 
@@ -389,6 +457,8 @@ export function updateCategory(id, { name, parentId = null, icon, isActive }) {
 
   const oldParent = target.parentId || null
   target.name = trimmed
+  target.code = String(code || '').trim().toUpperCase() || target.code || generateCategoryCode(trimmed)
+  if (typeof note === 'string') target.note = note.trim()
   target.slug = ensureUniqueCategorySlug(trimmed, id)
   target.icon = String(icon || target.icon || '◈').trim() || '◈'
   if (typeof isActive === 'boolean') target.isActive = isActive

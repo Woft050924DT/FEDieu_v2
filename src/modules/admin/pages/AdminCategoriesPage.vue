@@ -15,7 +15,6 @@ const {
   createCategory,
   updateCategory,
   toggleCategoryActive,
-  moveCategoryOrder,
   deleteCategory,
 } = useCatalogStore()
 
@@ -45,17 +44,23 @@ const hasActiveFilter = computed(
   () => Boolean(appliedFilters.search.trim()) || appliedFilters.status !== 'all'
 )
 
-function buildVisibleRows(nodes, list = []) {
+function buildVisibleRows(nodes, list = [], ancestorContinues = []) {
   nodes.forEach((node, index) => {
+    const isLastSibling = index === nodes.length - 1
+    const hasChildren = node.children.length > 0
+    const isCollapsed = collapsedIds.value.has(node.id)
     list.push({
       ...node,
       isFirstSibling: index === 0,
-      isLastSibling: index === nodes.length - 1,
-      hasChildren: node.children.length > 0,
-      isCollapsed: collapsedIds.value.has(node.id),
+      isLastSibling,
+      hasChildren,
+      childrenCount: node.children.length,
+      isCollapsed,
+      ancestorContinues,
     })
-    if (node.children.length && !collapsedIds.value.has(node.id)) {
-      buildVisibleRows(node.children, list)
+    if (hasChildren && !isCollapsed) {
+      const nextAncestors = node.depth === 0 ? [] : [...ancestorContinues, !isLastSibling]
+      buildVisibleRows(node.children, list, nextAncestors)
     }
   })
   return list
@@ -67,7 +72,10 @@ const visibleRows = computed(() => {
 
   const q = appliedFilters.search.trim().toLowerCase()
   return allRows.filter((cat) => {
-    if (q && !cat.name.toLowerCase().includes(q)) return false
+    const matchText =
+      cat.name.toLowerCase().includes(q) ||
+      String(cat.code || '').toLowerCase().includes(q)
+    if (q && !matchText) return false
     if (appliedFilters.status === 'active' && !cat.effectivelyActive) return false
     if (appliedFilters.status === 'hidden' && cat.effectivelyActive) return false
     return true
@@ -114,7 +122,7 @@ function openCreateModal(parentId = '') {
   modal.open = true
   modal.mode = 'create'
   modal.editingId = null
-  modal.initialData = { name: '', parentId: parentId || '', icon: '◈', isActive: true }
+  modal.initialData = { name: '', code: '', note: '', parentId: parentId || '', icon: '◈', isActive: true }
   modal.error = ''
 }
 
@@ -124,6 +132,8 @@ function openEditModal(category) {
   modal.editingId = category.id
   modal.initialData = {
     name: category.name,
+    code: category.code || '',
+    note: category.note || '',
     parentId: category.parentId || '',
     icon: category.icon || '◈',
     isActive: category.isActive,
@@ -205,10 +215,7 @@ function confirmDelete() {
 
 <template>
   <div class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-xs font-medium text-slate-500">
-        {{ categories.length }} danh mục trong hệ thống
-      </p>
+    <div class="flex flex-wrap items-center justify-end gap-3">
       <button
         type="button"
         class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-orange-600 px-3.5 text-[13px] font-medium text-white transition hover:bg-orange-700"
@@ -221,7 +228,7 @@ function confirmDelete() {
 
     <AdminFeedbackBanner :feedback="feedback" @close="feedback = null" />
 
-    <section class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <section class="rounded-xl border border-slate-200 bg-white">
       <CategoryFilterBar
         v-model:search="draftFilters.search"
         v-model:status="draftFilters.status"
@@ -232,12 +239,14 @@ function confirmDelete() {
         @expand-all="expandAll"
         @collapse-all="collapseAll"
       />
+    </section>
 
+    <section class="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <CategoryTreeTable
         :rows="visibleRows"
+        :is-filtered="hasActiveFilter"
         @toggle-collapse="toggleCollapse"
         @toggle-active="handleToggleActive"
-        @move="moveCategoryOrder"
         @add-child="openCreateModal"
         @edit="openEditModal"
         @delete="requestDelete"

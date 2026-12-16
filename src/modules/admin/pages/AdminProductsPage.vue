@@ -29,16 +29,19 @@ const initialStock =
     ? route.query.stock
     : "all";
 
+const initialCategoryId =
+  typeof route.query.categoryId === "string" ? route.query.categoryId : "";
+
 const draftFilters = reactive({
   search: "",
-  categoryId: "",
+  categoryId: initialCategoryId,
   status: "all",
   stock: initialStock,
 });
 
 const appliedFilters = reactive({
   search: "",
-  categoryId: "",
+  categoryId: initialCategoryId,
   status: "all",
   stock: initialStock,
 });
@@ -55,6 +58,15 @@ watch(
       draftFilters.stock = val;
       appliedFilters.stock = val;
     }
+  },
+);
+
+watch(
+  () => route.query.categoryId,
+  (val) => {
+    const next = typeof val === "string" ? val : "";
+    draftFilters.categoryId = next;
+    appliedFilters.categoryId = next;
   },
 );
 
@@ -198,9 +210,7 @@ function resetFilters() {
 
     <AdminFeedbackBanner :feedback="feedback" @close="feedback = null" />
 
-    <section
-      class="overflow-hidden rounded-xl border border-slate-200 bg-white"
-    >
+    <section class="rounded-xl border border-slate-200 bg-white">
       <ProductFilterBar
         v-model:search="draftFilters.search"
         v-model:category-id="draftFilters.categoryId"
@@ -212,7 +222,11 @@ function resetFilters() {
         @search-submit="applyFilters"
         @reset="resetFilters"
       />
+    </section>
 
+    <section
+      class="overflow-hidden rounded-xl border border-slate-200 bg-white"
+    >
       <ProductListTable
         :products="filteredProducts"
         @quick-stock="openQuickStock"

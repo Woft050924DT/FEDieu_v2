@@ -43,7 +43,6 @@ function selectCategory(categoryId) {
         @click="selectCategory(category.id)"
       >
         <span v-if="category.depth" class="text-xs text-slate-300" aria-hidden="true">↳</span>
-        <span class="w-5 text-center" aria-hidden="true">{{ category.icon }}</span>
         <span class="truncate">{{ category.name }}</span>
       </button>
     </div>

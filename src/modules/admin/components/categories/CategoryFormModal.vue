@@ -1,8 +1,6 @@
 <script setup>
 import { computed, reactive, watch } from 'vue'
-import { slugify } from '../../../../stores/catalogStore.js'
-
-const ICON_PRESETS = ['♙', '♘', '♗', '♖', '♔', '◈', '✦', '❖', '🎋', '🪵', '🏺', '🎁']
+import { generateCategoryCode } from '../../../../stores/catalogStore.js'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -16,6 +14,8 @@ const emit = defineEmits(['close', 'submit'])
 
 const form = reactive({
   name: '',
+  code: '',
+  note: '',
   parentId: '',
   icon: '◈',
   isActive: true,
@@ -26,6 +26,8 @@ watch(
   () => {
     if (!props.open) return
     form.name = props.initialData?.name || ''
+    form.code = props.initialData?.code || ''
+    form.note = props.initialData?.note || ''
     form.parentId = props.initialData?.parentId || ''
     form.icon = props.initialData?.icon || '◈'
     form.isActive = props.initialData?.isActive ?? true
@@ -33,7 +35,9 @@ watch(
   { immediate: true, deep: true }
 )
 
-const slugPreview = computed(() => slugify(form.name) || 'tu-dong-tao')
+const codePlaceholder = computed(() =>
+  form.name.trim() ? generateCategoryCode(form.name) : 'DM-TRE'
+)
 
 const selectedParentDepth = computed(() => {
   if (!form.parentId) return 0
@@ -44,6 +48,8 @@ const selectedParentDepth = computed(() => {
 function handleSubmit() {
   emit('submit', {
     name: form.name,
+    code: form.code,
+    note: form.note,
     parentId: form.parentId || null,
     icon: form.icon,
     isActive: form.isActive,
@@ -89,9 +95,16 @@ function handleSubmit() {
             placeholder="Ví dụ: Điếu tre chạm đồng"
             class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
           />
-          <p class="mt-1 text-xs text-slate-400">
-            Đường dẫn tự sinh: <span class="font-mono text-slate-600">/{{ slugPreview }}</span>
-          </p>
+        </div>
+
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-slate-700">Mã danh mục</label>
+          <input
+            v-model="form.code"
+            type="text"
+            :placeholder="`Ví dụ: ${codePlaceholder} (để trống để tự tạo)`"
+            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+          />
         </div>
 
         <div>
@@ -111,27 +124,13 @@ function handleSubmit() {
         </div>
 
         <div>
-          <label class="mb-1.5 block text-sm font-medium text-slate-700">Biểu tượng</label>
-          <div class="flex items-center gap-2">
-            <input
-              v-model="form.icon"
-              type="text"
-              maxlength="4"
-              class="w-16 rounded-xl border border-slate-200 px-3 py-2 text-center text-lg outline-none focus:border-orange-500"
-            />
-            <div class="flex flex-wrap gap-1.5">
-              <button
-                v-for="preset in ICON_PRESETS"
-                :key="preset"
-                type="button"
-                class="grid size-9 place-items-center rounded-lg border text-base transition"
-                :class="form.icon === preset ? 'border-orange-500 bg-orange-50' : 'border-slate-200 hover:bg-slate-50'"
-                @click="form.icon = preset"
-              >
-                {{ preset }}
-              </button>
-            </div>
-          </div>
+          <label class="mb-1.5 block text-sm font-medium text-slate-700">Ghi chú</label>
+          <textarea
+            v-model="form.note"
+            rows="2"
+            placeholder="Mô tả ngắn gọn về danh mục..."
+            class="w-full resize-none rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+          ></textarea>
         </div>
 
         <label class="flex cursor-pointer items-center gap-2.5 pt-1">
@@ -140,7 +139,7 @@ function handleSubmit() {
             type="checkbox"
             class="size-4 rounded border-slate-300 accent-orange-500"
           />
-          <span class="text-sm text-slate-700">Hiển thị danh mục này trên trang bán hàng</span>
+          <span class="text-sm text-slate-700">Hiển thị danh mục trên trang bán hàng</span>
         </label>
 
         <p v-if="error" class="rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-600">
