@@ -2,19 +2,20 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ConfirmModal from '../../../components/common/ConfirmModal.vue'
-import { useCatalogStore } from '../../../stores/catalogStore.js'
 import ProductImageUploader from '../components/products/ProductImageUploader.vue'
 import ProductVariantEditor from '../components/products/ProductVariantEditor.vue'
+import { useAdminCategories } from '../composables/useAdminCategories.js'
+import { useAdminProducts } from '../composables/useAdminProducts.js'
 
 const route = useRoute()
 const router = useRouter()
 
-const { flatCategories, getProductById, createProduct, updateProduct } = useCatalogStore()
+const { flatCategories, fetchCategories } = useAdminCategories()
+const { loading, submitting, fetchProductDetail, createProduct, updateProduct } = useAdminProducts()
 
 const isEditMode = computed(() => Boolean(route.params.id))
-const existingProduct = computed(() =>
-  isEditMode.value ? getProductById(String(route.params.id)) : null
-)
+const existingProduct = ref(null)
+const notFound = ref(false)
 
 const form = reactive({
   name: '',
@@ -34,22 +35,34 @@ const form = reactive({
 const errors = ref({})
 const removeImagePrompt = ref(null)
 
-function initForm() {
+async function initForm() {
   errors.value = {}
-  if (isEditMode.value && existingProduct.value) {
-    const p = existingProduct.value
-    form.name = p.name
-    form.categoryId = p.categoryId
-    form.description = p.description || ''
-    form.material = p.material || ''
-    form.origin = p.origin || 'Điếu Cày Trung Vân'
-    form.badge = p.badge || ''
-    form.status = p.status || 'active'
-    form.images = (p.images || []).map((img) => ({ ...img }))
-    form.hasVariants = Boolean(p.variants?.length)
-    form.price = p.price || 0
-    form.stock = p.stock || 0
-    form.variants = (p.variants || []).map((v) => ({ ...v }))
+  notFound.value = false
+  existingProduct.value = null
+
+  if (!flatCategories.value.length) {
+    await fetchCategories()
+  }
+
+  if (isEditMode.value) {
+    const { data } = await fetchProductDetail(String(route.params.id))
+    if (!data) {
+      notFound.value = true
+      return
+    }
+    existingProduct.value = data
+    form.name = data.name
+    form.categoryId = data.categoryId
+    form.description = data.description || ''
+    form.material = data.material || ''
+    form.origin = data.origin || 'Điếu Cày Trung Vân'
+    form.badge = data.badge || ''
+    form.status = data.status || 'active'
+    form.images = (data.images || []).map((img) => ({ ...img }))
+    form.hasVariants = Boolean(data.variants?.length)
+    form.price = data.price || 0
+    form.stock = data.stock || 0
+    form.variants = (data.variants || []).map((v) => ({ ...v }))
   } else {
     form.name = ''
     form.categoryId = flatCategories.value[0]?.id || ''
@@ -136,7 +149,8 @@ function performRemoveImage(index) {
   removeImagePrompt.value = null
 }
 
-function handleSubmit() {
+async function handleSubmit() {
+  if (submitting.value) return
   errors.value = {}
   const payload = {
     name: form.name,
@@ -158,11 +172,11 @@ function handleSubmit() {
   }
 
   const result = isEditMode.value
-    ? updateProduct(String(route.params.id), payload)
-    : createProduct(payload)
+    ? await updateProduct(String(route.params.id), payload)
+    : await createProduct(payload)
 
-  if (result.errors) {
-    errors.value = result.errors
+  if (result.error) {
+    errors.value = { form: result.error }
     return
   }
 
@@ -171,7 +185,11 @@ function handleSubmit() {
 </script>
 
 <template>
-  <div v-if="isEditMode && !existingProduct" class="rounded-xl border border-slate-200 bg-white p-8 text-center">
+  <div v-if="loading" class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-400">
+    Đang tải thông tin sản phẩm...
+  </div>
+
+  <div v-else-if="isEditMode && notFound" class="rounded-xl border border-slate-200 bg-white p-8 text-center">
     <p class="text-sm font-medium text-slate-900">Không tìm thấy sản phẩm này.</p>
     <RouterLink
       to="/admin/products"

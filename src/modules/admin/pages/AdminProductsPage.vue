@@ -1,27 +1,37 @@
 <script setup>
-import { computed, reactive, ref, watch } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import BasePagination from "../../../components/common/BasePagination.vue";
 import ConfirmModal from "../../../components/common/ConfirmModal.vue";
-import {
-  LOW_STOCK_THRESHOLD,
-  useCatalogStore,
-} from "../../../stores/catalogStore.js";
 import AdminFeedbackBanner from "../components/AdminFeedbackBanner.vue";
 import ProductFilterBar from "../components/products/ProductFilterBar.vue";
 import ProductListTable from "../components/products/ProductListTable.vue";
 import ProductQuickStockModal from "../components/products/ProductQuickStockModal.vue";
+import { useAdminCategories } from "../composables/useAdminCategories.js";
+import { useAdminProducts } from "../composables/useAdminProducts.js";
 
 const route = useRoute();
 const router = useRouter();
 
 const {
-  products,
+  categories,
   flatCategories,
-  getDescendantCategoryIds,
+  fetchCategories,
+} = useAdminCategories();
+
+const {
+  products,
+  pagination,
+  loading,
+  error: loadError,
+  fetchProducts,
   toggleProductStatus,
   updateProductStockQuick,
   deleteProduct,
-} = useCatalogStore();
+} = useAdminProducts();
+
+const page = ref(1);
+const limit = ref(10);
 
 const initialStock =
   typeof route.query.stock === "string" &&
@@ -51,22 +61,58 @@ const deleteTarget = ref(null);
 const stockModalProduct = ref(null);
 const stockModalError = ref("");
 
+async function loadProducts() {
+  const { error } = await fetchProducts({
+    search: appliedFilters.search,
+    categoryId: appliedFilters.categoryId,
+    status: appliedFilters.status,
+    stock: appliedFilters.stock,
+    page: page.value,
+    limit: limit.value,
+  });
+  if (error) {
+    feedback.value = { type: "error", text: error };
+    return;
+  }
+  page.value = pagination.value.page;
+}
+
+async function handlePageChange(nextPage) {
+  page.value = nextPage;
+  await loadProducts();
+}
+
+async function handleLimitChange(nextLimit) {
+  limit.value = nextLimit;
+  page.value = 1;
+  await loadProducts();
+}
+
+onMounted(async () => {
+  await fetchCategories();
+  await loadProducts();
+});
+
 watch(
   () => route.query.stock,
-  (val) => {
+  async (val) => {
     if (typeof val === "string" && ["all", "low", "out"].includes(val)) {
       draftFilters.stock = val;
       appliedFilters.stock = val;
+      page.value = 1;
+      await loadProducts();
     }
   },
 );
 
 watch(
   () => route.query.categoryId,
-  (val) => {
+  async (val) => {
     const next = typeof val === "string" ? val : "";
     draftFilters.categoryId = next;
     appliedFilters.categoryId = next;
+    page.value = 1;
+    await loadProducts();
   },
 );
 
@@ -78,65 +124,29 @@ const hasActiveFilter = computed(
     appliedFilters.stock !== "all",
 );
 
-function hasLowStock(product) {
-  if (product.variants?.length) {
-    return product.variants.some(
-      (v) => (Number(v.stock) || 0) <= LOW_STOCK_THRESHOLD,
-    );
-  }
-  return (Number(product.stock) || 0) <= LOW_STOCK_THRESHOLD;
-}
-
-function hasOutOfStock(product) {
-  if (product.variants?.length) {
-    return product.variants.some((v) => (Number(v.stock) || 0) === 0);
-  }
-  return (Number(product.stock) || 0) === 0;
-}
-
-const filteredProducts = computed(() => {
-  const q = appliedFilters.search.trim().toLowerCase();
-  const allowedCategoryIds = appliedFilters.categoryId
-    ? new Set([
-        appliedFilters.categoryId,
-        ...getDescendantCategoryIds(appliedFilters.categoryId),
-      ])
-    : null;
-
-  return products.value.filter((product) => {
-    if (q && !product.name.toLowerCase().includes(q)) return false;
-    if (allowedCategoryIds && !allowedCategoryIds.has(product.categoryId))
-      return false;
-    if (
-      appliedFilters.status !== "all" &&
-      product.status !== appliedFilters.status
-    )
-      return false;
-    if (appliedFilters.stock === "low" && !hasLowStock(product)) return false;
-    if (appliedFilters.stock === "out" && !hasOutOfStock(product)) return false;
-    return true;
-  });
-});
-
-function applyFilters() {
+async function applyFilters() {
   appliedFilters.search = draftFilters.search;
   appliedFilters.categoryId = draftFilters.categoryId;
   appliedFilters.status = draftFilters.status;
   appliedFilters.stock = draftFilters.stock;
+  page.value = 1;
+  await loadProducts();
 }
 
-function handleToggleStatus(product) {
-  const { error } = toggleProductStatus(product.id);
+async function handleToggleStatus(product) {
+  const { error, message } = await toggleProductStatus(product.id);
   if (error) {
     feedback.value = { type: "error", text: error };
     return;
   }
+  await loadProducts();
   feedback.value = {
     type: "success",
     text:
-      product.status === "active"
+      message ||
+      (product.status === "hidden"
         ? `Đã bật bán "${product.name}".`
-        : `Đã ẩn sản phẩm "${product.name}" khỏi trang bán hàng.`,
+        : `Đã ẩn sản phẩm "${product.name}" khỏi trang bán hàng.`),
   };
 }
 
@@ -145,22 +155,25 @@ function openQuickStock(product) {
   stockModalError.value = "";
 }
 
-function submitQuickStock(payload) {
+async function submitQuickStock(payload) {
   if (!stockModalProduct.value) return;
   stockModalError.value = "";
-  const { error } = updateProductStockQuick(
-    stockModalProduct.value.id,
+  const target = stockModalProduct.value;
+  const hasVariants = Boolean(target.variants?.length);
+  const { error, message } = await updateProductStockQuick(
+    target.id,
     payload,
+    hasVariants,
   );
   if (error) {
     stockModalError.value = error;
     return;
   }
-  const name = stockModalProduct.value.name;
   stockModalProduct.value = null;
+  await loadProducts();
   feedback.value = {
     type: "success",
-    text: `Đã cập nhật tồn kho cho "${name}".`,
+    text: message || `Đã cập nhật tồn kho cho "${target.name}".`,
   };
 }
 
@@ -176,22 +189,28 @@ function requestDelete(product) {
   deleteTarget.value = product;
 }
 
-function confirmDelete() {
+async function confirmDelete() {
   if (!deleteTarget.value) return;
   const name = deleteTarget.value.name;
-  const { error } = deleteProduct(deleteTarget.value.id);
+  const { error, message } = await deleteProduct(deleteTarget.value.id);
   deleteTarget.value = null;
-  feedback.value = error
-    ? { type: "error", text: error }
-    : { type: "success", text: `Đã xóa sản phẩm "${name}".` };
+  if (error) {
+    feedback.value = { type: "error", text: error };
+    return;
+  }
+  await loadProducts();
+  feedback.value = {
+    type: "success",
+    text: message || `Đã xóa sản phẩm "${name}".`,
+  };
 }
 
-function resetFilters() {
+async function resetFilters() {
   draftFilters.search = "";
   draftFilters.categoryId = "";
   draftFilters.status = "all";
   draftFilters.stock = "all";
-  applyFilters();
+  await applyFilters();
 }
 </script>
 
@@ -218,7 +237,7 @@ function resetFilters() {
         v-model:stock="draftFilters.stock"
         :categories="flatCategories"
         :has-active-filter="hasActiveFilter"
-        :result-count="filteredProducts.length"
+        :result-count="pagination.total"
         @search-submit="applyFilters"
         @reset="resetFilters"
       />
@@ -227,12 +246,34 @@ function resetFilters() {
     <section
       class="overflow-hidden rounded-xl border border-slate-200 bg-white"
     >
-      <ProductListTable
-        :products="filteredProducts"
-        @quick-stock="openQuickStock"
-        @toggle-status="handleToggleStatus"
-        @delete="requestDelete"
-      />
+      <div v-if="loading" class="px-5 py-12 text-center text-sm text-slate-400">
+        Đang tải danh sách sản phẩm...
+      </div>
+      <div
+        v-else-if="loadError"
+        class="px-5 py-12 text-center text-sm text-rose-600"
+      >
+        {{ loadError }}
+      </div>
+      <template v-else>
+        <ProductListTable
+          :products="products"
+          :categories="categories"
+          @quick-stock="openQuickStock"
+          @toggle-status="handleToggleStatus"
+          @delete="requestDelete"
+        />
+        <BasePagination
+          v-if="pagination.total > 0"
+          :page="pagination.page"
+          :limit="pagination.limit"
+          :total="pagination.total"
+          :total-pages="pagination.totalPages"
+          unit-label="sản phẩm"
+          @update:page="handlePageChange"
+          @update:limit="handleLimitChange"
+        />
+      </template>
     </section>
 
     <ProductQuickStockModal

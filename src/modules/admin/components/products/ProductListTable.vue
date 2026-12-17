@@ -1,17 +1,44 @@
 <script setup>
+import { computed } from "vue";
 import {
   LOW_STOCK_THRESHOLD,
-  getCategoryPath,
+  getCategoryPath as getStoreCategoryPath,
   getProductPriceSummary,
   getProductTotalStock,
-  isCategoryEffectivelyActive,
+  isCategoryEffectivelyActive as isStoreCategoryEffectivelyActive,
 } from "../../../../stores/catalogStore.js";
 
-defineProps({
+const props = defineProps({
   products: { type: Array, required: true },
+  categories: { type: Array, default: () => [] },
 });
 
 defineEmits(["quick-stock", "toggle-status", "delete"]);
+
+const categoryMap = computed(
+  () => new Map(props.categories.map((cat) => [cat.id, cat])),
+);
+
+function resolveCategoryPath(categoryId) {
+  if (!props.categories.length) return getStoreCategoryPath(categoryId);
+  const parts = [];
+  const visited = new Set();
+  let current = categoryMap.value.get(categoryId);
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id);
+    parts.unshift(current.name);
+    current = current.parentId ? categoryMap.value.get(current.parentId) : null;
+  }
+  return parts.join(" / ");
+}
+
+function resolveCategoryActive(categoryId) {
+  if (!props.categories.length) return isStoreCategoryEffectivelyActive(categoryId);
+  const cat = categoryMap.value.get(categoryId);
+  if (!cat) return true;
+  if (typeof cat.effectivelyActive === "boolean") return cat.effectivelyActive;
+  return Boolean(cat.isActive);
+}
 
 function hasLowStock(product) {
   if (product.variants?.length) {
@@ -105,10 +132,10 @@ function hasOutOfStock(product) {
 
           <td class="px-4 py-3.5">
             <p class="text-slate-700">
-              {{ getCategoryPath(product.categoryId) || "Chưa phân loại" }}
+              {{ resolveCategoryPath(product.categoryId) || "Chưa phân loại" }}
             </p>
             <p
-              v-if="!isCategoryEffectivelyActive(product.categoryId)"
+              v-if="!resolveCategoryActive(product.categoryId)"
               class="mt-0.5 text-[11px] text-amber-600"
             >
               Danh mục đang ẩn

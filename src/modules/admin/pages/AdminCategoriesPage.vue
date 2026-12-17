@@ -1,22 +1,30 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import BasePagination from '../../../components/common/BasePagination.vue'
 import ConfirmModal from '../../../components/common/ConfirmModal.vue'
-import { useCatalogStore } from '../../../stores/catalogStore.js'
 import AdminFeedbackBanner from '../components/AdminFeedbackBanner.vue'
 import CategoryFilterBar from '../components/categories/CategoryFilterBar.vue'
 import CategoryFormModal from '../components/categories/CategoryFormModal.vue'
 import CategoryTreeTable from '../components/categories/CategoryTreeTable.vue'
+import { useAdminCategories } from '../composables/useAdminCategories.js'
 
 const {
-  categories,
   categoryTree,
   flatCategories,
-  getDescendantCategoryIds,
+  pagination,
+  loading,
+  error: loadError,
+  fetchCategories,
   createCategory,
   updateCategory,
   toggleCategoryActive,
   deleteCategory,
-} = useCatalogStore()
+} = useAdminCategories()
+
+const allCategoriesState = useAdminCategories()
+
+const page = ref(1)
+const limit = ref(10)
 
 const collapsedIds = ref(new Set())
 const feedback = ref(null)
@@ -83,23 +91,61 @@ const visibleRows = computed(() => {
 })
 
 const parentOptions = computed(() => {
-  if (modal.mode !== 'edit' || !modal.editingId) return flatCategories.value
-  const blocked = new Set([modal.editingId, ...getDescendantCategoryIds(modal.editingId)])
-  return flatCategories.value.filter((c) => !blocked.has(c.id))
+  const all = allCategoriesState.flatCategories.value
+  if (modal.mode !== 'edit' || !modal.editingId) return all
+  const blocked = new Set([
+    modal.editingId,
+    ...allCategoriesState.getDescendantCategoryIds(modal.editingId),
+  ])
+  return all.filter((c) => !blocked.has(c.id))
 })
 
-function applyFilters() {
+async function loadCategories() {
+  const { error } = await fetchCategories({
+    search: appliedFilters.search,
+    status: appliedFilters.status,
+    page: page.value,
+    limit: limit.value,
+  })
+  if (error) {
+    feedback.value = { type: 'error', text: error }
+    return
+  }
+  page.value = pagination.value.page
+}
+
+async function refreshAll() {
+  await loadCategories()
+  await allCategoriesState.fetchCategories()
+}
+
+async function handlePageChange(nextPage) {
+  page.value = nextPage
+  await loadCategories()
+}
+
+async function handleLimitChange(nextLimit) {
+  limit.value = nextLimit
+  page.value = 1
+  await loadCategories()
+}
+
+onMounted(refreshAll)
+
+async function applyFilters() {
   appliedFilters.search = draftFilters.search
   appliedFilters.status = draftFilters.status
   if (hasActiveFilter.value) {
     collapsedIds.value = new Set()
   }
+  page.value = 1
+  await loadCategories()
 }
 
-function resetFilters() {
+async function resetFilters() {
   draftFilters.search = ''
   draftFilters.status = 'all'
-  applyFilters()
+  await applyFilters()
 }
 
 function toggleCollapse(id) {
@@ -141,12 +187,12 @@ function openEditModal(category) {
   modal.error = ''
 }
 
-function submitModal(payload) {
+async function submitModal(payload) {
   modal.error = ''
   const result =
     modal.mode === 'create'
-      ? createCategory(payload)
-      : updateCategory(modal.editingId, payload)
+      ? await createCategory(payload)
+      : await updateCategory(modal.editingId, payload)
 
   if (result.error) {
     modal.error = result.error
@@ -160,26 +206,31 @@ function submitModal(payload) {
   }
 
   modal.open = false
+  await refreshAll()
   feedback.value = {
     type: 'success',
     text:
-      modal.mode === 'create'
-        ? `Đã thêm danh mục "${result.data.name}".`
-        : `Đã cập nhật danh mục "${result.data.name}".`,
+      result.message ||
+      (modal.mode === 'create'
+        ? `Đã thêm danh mục "${result.data?.name}".`
+        : `Đã cập nhật danh mục "${result.data?.name}".`),
   }
 }
 
-function handleToggleActive(category) {
-  const { error } = toggleCategoryActive(category.id)
+async function handleToggleActive(category) {
+  const { error, message } = await toggleCategoryActive(category.id)
   if (error) {
     feedback.value = { type: 'error', text: error }
     return
   }
+  await refreshAll()
   feedback.value = {
     type: 'success',
-    text: category.isActive
-      ? `Đã hiển thị danh mục "${category.name}".`
-      : `Đã ẩn danh mục "${category.name}" (các danh mục con và sản phẩm bên trong cũng ẩn theo).`,
+    text:
+      message ||
+      (!category.isActive
+        ? `Đã hiển thị danh mục "${category.name}".`
+        : `Đã ẩn danh mục "${category.name}" (các danh mục con và sản phẩm bên trong cũng ẩn theo).`),
   }
 }
 
@@ -202,14 +253,17 @@ function requestDelete(category) {
   deleteTarget.value = category
 }
 
-function confirmDelete() {
+async function confirmDelete() {
   if (!deleteTarget.value) return
   const name = deleteTarget.value.name
-  const { error } = deleteCategory(deleteTarget.value.id)
+  const { error, message } = await deleteCategory(deleteTarget.value.id)
   deleteTarget.value = null
-  feedback.value = error
-    ? { type: 'error', text: error }
-    : { type: 'success', text: `Đã xóa danh mục "${name}".` }
+  if (error) {
+    feedback.value = { type: 'error', text: error }
+    return
+  }
+  await refreshAll()
+  feedback.value = { type: 'success', text: message || `Đã xóa danh mục "${name}".` }
 }
 </script>
 
@@ -233,7 +287,7 @@ function confirmDelete() {
         v-model:search="draftFilters.search"
         v-model:status="draftFilters.status"
         :has-active-filter="hasActiveFilter"
-        :result-count="visibleRows.length"
+        :result-count="pagination.total"
         @search-submit="applyFilters"
         @reset="resetFilters"
         @expand-all="expandAll"
@@ -242,15 +296,34 @@ function confirmDelete() {
     </section>
 
     <section class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <CategoryTreeTable
-        :rows="visibleRows"
-        :is-filtered="hasActiveFilter"
-        @toggle-collapse="toggleCollapse"
-        @toggle-active="handleToggleActive"
-        @add-child="openCreateModal"
-        @edit="openEditModal"
-        @delete="requestDelete"
-      />
+      <div v-if="loading" class="px-5 py-12 text-center text-sm text-slate-400">
+        Đang tải danh sách danh mục...
+      </div>
+      <div v-else-if="loadError" class="px-5 py-12 text-center text-sm text-rose-600">
+        {{ loadError }}
+      </div>
+      <template v-else>
+        <CategoryTreeTable
+          :rows="visibleRows"
+          :is-filtered="hasActiveFilter"
+          @toggle-collapse="toggleCollapse"
+          @toggle-active="handleToggleActive"
+          @add-child="openCreateModal"
+          @edit="openEditModal"
+          @delete="requestDelete"
+        />
+        <BasePagination
+          v-if="pagination.total > 0"
+          :page="pagination.page"
+          :limit="pagination.limit"
+          :total="pagination.total"
+          :total-pages="pagination.totalPages"
+          :page-size-options="[5, 10, 20]"
+          :unit-label="hasActiveFilter ? 'danh mục' : 'nhánh gốc'"
+          @update:page="handlePageChange"
+          @update:limit="handleLimitChange"
+        />
+      </template>
     </section>
 
     <CategoryFormModal
