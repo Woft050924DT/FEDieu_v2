@@ -1,11 +1,12 @@
 import { createRouter, createWebHistory } from "vue-router";
 import AdminLayout from "../modules/admin/layouts/AdminLayout.vue";
 import AdminCategoriesPage from "../modules/admin/pages/AdminCategoriesPage.vue";
+import AdminCustomersPage from "../modules/admin/pages/AdminCustomersPage.vue";
 import AdminDashboardPage from "../modules/admin/pages/AdminDashboardPage.vue";
 import AdminLoginPage from "../modules/admin/pages/AdminLoginPage.vue";
+import AdminOrdersPage from "../modules/admin/pages/AdminOrdersPage.vue";
 import AdminProductFormPage from "../modules/admin/pages/AdminProductFormPage.vue";
 import AdminProductsPage from "../modules/admin/pages/AdminProductsPage.vue";
-import AdminSectionPlaceholder from "../modules/admin/pages/AdminSectionPlaceholder.vue";
 import LoginPage from "../modules/auth/pages/LoginPage.vue";
 import StorePage from "../modules/store/pages/StorePage.vue";
 import {
@@ -35,12 +36,9 @@ const router = createRouter({
         {
           path: "orders",
           name: "admin-orders",
-          component: AdminSectionPlaceholder,
+          component: AdminOrdersPage,
           meta: {
             title: "Quản lý đơn hàng",
-            phase: "Phase 4",
-            description:
-              "Danh sách đơn hàng, lọc theo trạng thái, xác nhận thanh toán và tự động hoàn tồn kho khi hủy đơn.",
           },
         },
         {
@@ -82,12 +80,9 @@ const router = createRouter({
         {
           path: "customers",
           name: "admin-customers",
-          component: AdminSectionPlaceholder,
+          component: AdminCustomersPage,
           meta: {
             title: "Quản lý khách hàng",
-            phase: "Phase 4",
-            description:
-              "Tổng hợp danh sách khách hàng, số đơn đã đặt và tổng chi tiêu từ lịch sử đơn hàng.",
           },
         },
       ],
