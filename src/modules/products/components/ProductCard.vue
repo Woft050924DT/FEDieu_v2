@@ -1,15 +1,17 @@
 <script setup>
 import { computed, ref } from 'vue'
 import {
-  getCategoryById,
   getProductPriceSummary,
   isProductOutOfStock,
 } from '../../../stores/catalogStore.js'
+import { useStoreCatalog } from '../../store/composables/useStoreCatalog.js'
 
 const props = defineProps({ product: { type: Object, required: true } })
 defineEmits(['select-product'])
 
+const { getCategoryById } = useStoreCatalog()
 const imageError = ref(false)
+
 const categoryName = computed(
   () => getCategoryById(props.product.categoryId)?.name || props.product.category || ''
 )
@@ -39,7 +41,6 @@ const coverImage = computed(() => props.product.images?.[0] || null)
 
       <span v-if="outOfStock" class="absolute left-3 top-3 z-10 rounded-full bg-slate-900/85 px-3 py-1 text-xs font-bold text-white">Hết hàng</span>
       <span v-else-if="product.badge" class="absolute left-3 top-3 z-10 rounded-full bg-orange-500 px-3 py-1 text-xs font-bold text-white">{{ product.badge }}</span>
-      <button type="button" :aria-label="`Thêm ${product.name} vào yêu thích`" class="absolute right-3 top-3 z-10 grid size-9 place-items-center rounded-full bg-white text-xl text-slate-700 shadow transition hover:text-red-500">♡</button>
       <button
         type="button"
         class="absolute inset-0 z-0 cursor-pointer"

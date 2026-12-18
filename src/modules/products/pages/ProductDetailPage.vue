@@ -1,12 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import {
-  formatUnitPrice,
-  getCategoryPath,
-} from '../../../stores/catalogStore.js'
+import { formatUnitPrice } from '../../../stores/catalogStore.js'
+import { useStoreCatalog } from '../../store/composables/useStoreCatalog.js'
 
 const props = defineProps({ product: { type: Object, required: true } })
 const emit = defineEmits(['back', 'add-to-cart', 'buy-now'])
+
+const { getCategoryPath } = useStoreCatalog()
 
 const quantity = ref(1)
 const selectedImageIndex = ref(0)
@@ -103,9 +103,11 @@ function addToCart() {
   if (isOutOfStock.value || isContactPrice.value) return
   emit('add-to-cart', {
     product: props.product,
+    variantId: activeVariantObj.value?.id || null,
     variant: selectedVariant.value,
     unitPrice: currentPrice.value,
     variantImage: selectedImage.value?.src || productImages.value[0]?.src || '',
+    maxStock: currentStock.value,
     quantity: quantity.value,
   })
   addedToCart.value = true
@@ -119,9 +121,11 @@ function buyNow() {
   if (isOutOfStock.value || isContactPrice.value) return
   emit('buy-now', {
     product: props.product,
+    variantId: activeVariantObj.value?.id || null,
     variant: selectedVariant.value,
     unitPrice: currentPrice.value,
     variantImage: selectedImage.value?.src || productImages.value[0]?.src || '',
+    maxStock: currentStock.value,
     quantity: quantity.value,
   })
 }
