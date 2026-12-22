@@ -44,6 +44,9 @@ export const PAYMENT_METHOD_LABELS = {
   bank: 'Chuyển khoản',
 }
 
+// State dùng chung cho badge số đơn chờ xác nhận ở AdminLayout sidebar
+export const sharedPendingOrdersCount = ref(0)
+
 export function useAdminOrders() {
   const orders = ref([])
   const loading = ref(false)
@@ -89,6 +92,7 @@ export function useAdminOrders() {
     if (res.error) return { data: null, error: res.error }
     if (res.data?.data) {
       dashboardSummary.value = res.data.data
+      sharedPendingOrdersCount.value = Number(res.data.data.pendingCount) || 0
     }
     return { data: dashboardSummary.value, error: null }
   }
@@ -111,6 +115,12 @@ export function useAdminOrders() {
     return { data: res.data?.data, message: res.data?.message, error: null }
   }
 
+  async function restoreOrderStock(orderId) {
+    const res = await adminOrderApi.restoreStock(orderId)
+    if (res.error) return { data: null, error: res.error }
+    return { data: res.data?.data, message: res.data?.message, error: null }
+  }
+
   return {
     orders,
     pagination,
@@ -122,5 +132,6 @@ export function useAdminOrders() {
     fetchOrderDetail,
     updateOrderStatus,
     toggleOrderPayment,
+    restoreOrderStock,
   }
 }

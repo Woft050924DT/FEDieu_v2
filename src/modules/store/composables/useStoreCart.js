@@ -15,6 +15,7 @@ function loadCart() {
 }
 
 const cartItems = ref(loadCart())
+const buyNowItem = ref(null)
 const isCartOpen = ref(false)
 const submittingOrder = ref(false)
 
@@ -26,6 +27,40 @@ watch(
   { deep: true },
 )
 
+watch(isCartOpen, (open) => {
+  if (!open) buyNowItem.value = null
+})
+
+function buildCartItem({
+  product,
+  variantId = null,
+  variant = '',
+  unitPrice,
+  variantImage = '',
+  maxStock = 99,
+  quantity = 1,
+}) {
+  const resolvedPrice = typeof unitPrice === 'number' ? unitPrice : product.price
+  if (resolvedPrice <= 0) return null
+
+  return {
+    key: `${product.id}::${variantId || variant}`,
+    productId: product.id,
+    productSlug: product.slug,
+    productName: product.name,
+    variantId,
+    variant,
+    unitPrice: resolvedPrice,
+    variantImage: variantImage || product.images?.[0]?.src || '',
+    maxStock,
+    quantity: Math.min(maxStock, Math.max(1, quantity)),
+  }
+}
+
+function calcShippingFee(amount) {
+  return amount === 0 || amount >= FREE_SHIPPING_THRESHOLD ? 0 : DEFAULT_SHIPPING_FEE
+}
+
 export function useStoreCart() {
   const cartCount = computed(() =>
     cartItems.value.reduce((sum, item) => sum + item.quantity, 0),
@@ -35,49 +70,46 @@ export function useStoreCart() {
     cartItems.value.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
   )
 
-  const shippingFee = computed(() =>
-    subtotal.value === 0 || subtotal.value >= FREE_SHIPPING_THRESHOLD ? 0 : DEFAULT_SHIPPING_FEE,
-  )
+  const shippingFee = computed(() => calcShippingFee(subtotal.value))
 
   const totalAmount = computed(() => subtotal.value + shippingFee.value)
 
-  function addToCart({
-    product,
-    variantId = null,
-    variant = '',
-    unitPrice,
-    variantImage = '',
-    maxStock = 99,
-    quantity = 1,
-  }) {
-    const resolvedPrice = typeof unitPrice === 'number' ? unitPrice : product.price
-    if (resolvedPrice <= 0) return
+  const isBuyNowMode = computed(() => Boolean(buyNowItem.value))
+  const checkoutItems = computed(() =>
+    buyNowItem.value ? [buyNowItem.value] : cartItems.value,
+  )
+  const checkoutSubtotal = computed(() =>
+    checkoutItems.value.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
+  )
+  const checkoutShippingFee = computed(() => calcShippingFee(checkoutSubtotal.value))
+  const checkoutTotalAmount = computed(
+    () => checkoutSubtotal.value + checkoutShippingFee.value,
+  )
 
-    const key = `${product.id}::${variantId || variant}`
-    const existing = cartItems.value.find((item) => item.key === key)
+  function addToCart(payload) {
+    const built = buildCartItem(payload)
+    if (!built) return
+
+    const existing = cartItems.value.find((item) => item.key === built.key)
     if (existing) {
-      existing.quantity = Math.min(maxStock, existing.quantity + quantity)
-      existing.unitPrice = resolvedPrice
-      existing.maxStock = maxStock
+      existing.quantity = Math.min(built.maxStock, existing.quantity + built.quantity)
+      existing.unitPrice = built.unitPrice
+      existing.maxStock = built.maxStock
     } else {
-      cartItems.value.push({
-        key,
-        productId: product.id,
-        productSlug: product.slug,
-        productName: product.name,
-        variantId,
-        variant,
-        unitPrice: resolvedPrice,
-        variantImage: variantImage || product.images?.[0]?.src || '',
-        maxStock,
-        quantity: Math.min(maxStock, Math.max(1, quantity)),
-      })
+      cartItems.value.push(built)
     }
   }
 
   function buyNow(payload) {
-    addToCart(payload)
+    const built = buildCartItem(payload)
+    if (!built) return
+
+    buyNowItem.value = built
     isCartOpen.value = true
+  }
+
+  function clearBuyNow() {
+    buyNowItem.value = null
   }
 
   function updateQuantity(key, nextQuantity) {
@@ -100,14 +132,19 @@ export function useStoreCart() {
   }
 
   async function submitOrder(form) {
+    if (!checkoutItems.value.length) {
+      return { data: null, error: 'Chưa có sản phẩm nào để đặt hàng.' }
+    }
+
     submittingOrder.value = true
+    const wasBuyNow = isBuyNowMode.value
     const payload = {
       customerName: form.fullName.trim(),
       phone: form.phone.trim(),
       address: form.address.trim(),
       note: form.note.trim(),
       paymentMethod: form.paymentMethod,
-      items: cartItems.value.map((item) => ({
+      items: checkoutItems.value.map((item) => ({
         productId: item.productId,
         variantId: item.variantId || null,
         quantity: item.quantity,
@@ -118,20 +155,31 @@ export function useStoreCart() {
     submittingOrder.value = false
     if (res.error) return { data: null, error: res.error }
 
-    clearCart()
+    if (wasBuyNow) {
+      clearBuyNow()
+    } else {
+      clearCart()
+    }
+
     return { data: res.data?.data, message: res.data?.message, error: null }
   }
 
   return {
     cartItems,
+    buyNowItem,
+    isBuyNowMode,
     isCartOpen,
     submittingOrder,
     cartCount,
     subtotal,
     shippingFee,
     totalAmount,
+    checkoutSubtotal,
+    checkoutShippingFee,
+    checkoutTotalAmount,
     addToCart,
     buyNow,
+    clearBuyNow,
     updateQuantity,
     removeItem,
     clearCart,

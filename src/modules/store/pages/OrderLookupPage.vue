@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AppFooter from '../../../components/layout/AppFooter.vue'
 import AppHeader from '../../../components/layout/AppHeader.vue'
 import { useAuthStore } from '../../../stores/authStore.js'
 import { ALL_CATEGORY_ID, formatCurrency } from '../../../stores/catalogStore.js'
@@ -73,7 +74,7 @@ async function handleLogout() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#f7f7f5] text-slate-800">
+  <div class="flex min-h-screen flex-col bg-[#f7f7f5] text-slate-800">
     <AppHeader
       :categories="storeCategories"
       :active-category="ALL_CATEGORY_ID"
@@ -86,7 +87,7 @@ async function handleLogout() {
       @search="router.push('/')"
     />
 
-    <main class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <main class="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 class="text-2xl font-extrabold text-slate-900">Tra cứu đơn hàng</h1>
@@ -258,6 +259,7 @@ async function handleLogout() {
       </div>
     </main>
 
+    <AppFooter />
     <CartDrawer />
   </div>
 </template>

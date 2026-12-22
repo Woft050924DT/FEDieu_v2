@@ -1,5 +1,6 @@
 <script setup>
 import { computed, reactive, watch } from 'vue'
+import CategoryTreeSelect from '../../../../components/common/CategoryTreeSelect.vue'
 import { generateCategoryCode } from '../../../../stores/catalogStore.js'
 
 const props = defineProps({
@@ -109,15 +110,12 @@ function handleSubmit() {
 
         <div>
           <label class="mb-1.5 block text-sm font-medium text-slate-700">Danh mục cha</label>
-          <select
+          <CategoryTreeSelect
             v-model="form.parentId"
-            class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
-          >
-            <option value="">— Không có (Danh mục gốc) —</option>
-            <option v-for="opt in parentOptions" :key="opt.id" :value="opt.id">
-              {{ '— '.repeat(opt.depth) }}{{ opt.name }}
-            </option>
-          </select>
+            :categories="parentOptions"
+            empty-label="Không có (Danh mục gốc)"
+            trigger-class="!h-10 !rounded-xl !px-3.5 !text-sm"
+          />
           <p v-if="selectedParentDepth >= 3" class="mt-1.5 text-xs text-amber-600">
             Lưu ý: Danh mục này sẽ nằm ở cấp {{ selectedParentDepth + 1 }}. Khuyến nghị ≤ 3 cấp để menu trang bán hàng gọn đẹp nhất.
           </p>

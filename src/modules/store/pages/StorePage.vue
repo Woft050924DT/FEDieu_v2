@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import AppFooter from '../../../components/layout/AppFooter.vue'
 import AppHeader from '../../../components/layout/AppHeader.vue'
 import CategoryNavigation from '../../../components/layout/CategoryNavigation.vue'
 import { useAuthStore } from '../../../stores/authStore.js'
@@ -99,8 +100,8 @@ async function handleLogout() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#f7f7f5] text-slate-800">
-    <main>
+  <div class="flex min-h-screen flex-col bg-[#f7f7f5] text-slate-800">
+    <main class="flex-1">
       <AppHeader
         :categories="storeCategories"
         :active-category="activeCategory"
@@ -135,6 +136,7 @@ async function handleLogout() {
       />
     </main>
 
+    <AppFooter />
     <CartDrawer />
   </div>
 </template>

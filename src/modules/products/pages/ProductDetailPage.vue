@@ -144,7 +144,7 @@ function buyNow() {
             v-if="selectedImage && !imageErrors[selectedImageIndex]"
             :src="selectedImage.src"
             :alt="selectedImage.alt || product.name"
-            class="size-full object-contain p-4 sm:p-8"
+            class="size-full object-cover"
             @error="imageErrors[selectedImageIndex] = true"
           />
           <div v-else class="grid size-full place-items-center p-8 text-center">
@@ -153,7 +153,6 @@ function buyNow() {
               <span class="mt-5 block font-bold uppercase tracking-widest text-orange-800">{{ categoryLabel }}</span>
             </div>
           </div>
-          <span v-if="product.badge" class="absolute left-4 top-4 rounded-full bg-orange-500 px-4 py-2 text-sm font-bold text-white">{{ product.badge }}</span>
           <span v-if="productImages.length > 1" class="absolute bottom-4 right-4 rounded-full bg-slate-950/70 px-3 py-1 text-sm font-semibold text-white">
             {{ selectedImageIndex + 1 }} / {{ productImages.length }}
           </span>
@@ -187,7 +186,15 @@ function buyNow() {
           </span>
         </div>
 
-        <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">{{ product.name }}</h1>
+        <div class="mt-3 flex flex-wrap items-center gap-3">
+          <h1 class="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">{{ product.name }}</h1>
+          <span
+            v-if="product.badge"
+            class="inline-flex shrink-0 items-center rounded-full bg-orange-500 px-3 py-1 text-xs font-bold text-white"
+          >
+            {{ product.badge }}
+          </span>
+        </div>
         <p class="mt-5 text-3xl font-black text-orange-600">{{ formatUnitPrice(currentPrice) }}</p>
 
         <div class="mt-7 border-y border-slate-100 py-5">
@@ -270,7 +277,6 @@ function buyNow() {
             </button>
           </div>
 
-          <p class="mt-3 text-center text-sm text-slate-500">Tạm tính: <span class="font-bold text-slate-800">{{ formatUnitPrice(currentPrice * quantity) }}</span></p>
         </template>
 
         <ul class="mt-6 grid gap-2 rounded-2xl bg-slate-50 p-4 text-xs text-slate-600 sm:grid-cols-3">

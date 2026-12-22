@@ -19,4 +19,5 @@ export const adminOrderApi = {
   updateStatus: (id, payload) => apiClient.patch(`/admin/orders/${id}/status`, payload),
   togglePayment: (id, paymentStatus) =>
     apiClient.patch(`/admin/orders/${id}/payment`, paymentStatus ? { paymentStatus } : {}),
+  restoreStock: (id) => apiClient.patch(`/admin/orders/${id}/restore-stock`),
 }

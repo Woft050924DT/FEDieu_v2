@@ -77,7 +77,6 @@ async function handleSubmit() {
             <div>
               <div class="mb-2 flex items-center justify-between gap-3">
                 <label for="password" class="block text-sm font-semibold text-slate-700">Mật khẩu</label>
-                <a href="#quen-mat-khau" class="text-sm font-semibold text-orange-600 hover:text-orange-700">Quên mật khẩu?</a>
               </div>
               <div class="relative">
                 <input id="password" v-model="password" :type="showPassword ? 'text' : 'password'" name="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3.5 pr-20 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:ring-4 focus:ring-orange-100" />
@@ -95,7 +94,7 @@ async function handleSubmit() {
 
           <p class="mt-8 text-center text-sm text-slate-500">
             Bạn chưa có tài khoản?
-            <a href="#dang-ky" class="font-bold text-orange-600 hover:text-orange-700">Đăng ký ngay</a>
+            <RouterLink to="/dang-ky" class="font-bold text-orange-600 hover:text-orange-700">Đăng ký ngay</RouterLink>
           </p>
         </div>
       </section>

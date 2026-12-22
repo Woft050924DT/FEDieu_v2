@@ -16,8 +16,10 @@ const {
   loading,
   error: loadError,
   fetchOrders,
+  fetchSummary,
   updateOrderStatus,
   toggleOrderPayment,
+  restoreOrderStock,
 } = useAdminOrders()
 
 const VALID_STATUSES = ['all', 'pending', 'confirmed', 'shipping', 'completed', 'cancelled']
@@ -146,12 +148,26 @@ async function handleAdvanceStatus(order) {
     return
   }
   await loadOrders()
+  fetchSummary()
   feedback.value = { type: 'success', text: message }
 }
 
 async function handleModalStatusUpdate({ orderId, nextStatus, note }) {
   modalError.value = ''
   const { data, error, message } = await updateOrderStatus(orderId, nextStatus, note)
+  if (error) {
+    modalError.value = error
+    return
+  }
+  selectedOrder.value = data
+  await loadOrders()
+  fetchSummary()
+  feedback.value = { type: 'success', text: message }
+}
+
+async function handleRestoreStock(order) {
+  modalError.value = ''
+  const { data, error, message } = await restoreOrderStock(order.id)
   if (error) {
     modalError.value = error
     return
@@ -227,6 +243,7 @@ async function handleTogglePayment(order) {
       @close="selectedOrder = null"
       @update-status="handleModalStatusUpdate"
       @toggle-payment="handleTogglePayment"
+      @restore-stock="handleRestoreStock"
     />
   </div>
 </template>

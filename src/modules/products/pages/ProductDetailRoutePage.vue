@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AppFooter from '../../../components/layout/AppFooter.vue'
 import AppHeader from '../../../components/layout/AppHeader.vue'
 import { useAuthStore } from '../../../stores/authStore.js'
 import { ALL_CATEGORY_ID } from '../../../stores/catalogStore.js'
@@ -50,7 +51,7 @@ async function handleLogout() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#f7f7f5] text-slate-800">
+  <div class="flex min-h-screen flex-col bg-[#f7f7f5] text-slate-800">
     <AppHeader
       :categories="storeCategories"
       :active-category="product?.categoryId || ALL_CATEGORY_ID"
@@ -63,7 +64,7 @@ async function handleLogout() {
       @search="router.push('/')"
     />
 
-    <main>
+    <main class="flex-1">
       <div v-if="loading" class="mx-auto max-w-[1400px] px-4 py-16 text-center text-sm text-slate-400">
         Đang tải chi tiết sản phẩm...
       </div>
@@ -106,6 +107,7 @@ async function handleLogout() {
       </template>
     </main>
 
+    <AppFooter />
     <CartDrawer />
   </div>
 </template>

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import CategoryTreeSelect from '../../../components/common/CategoryTreeSelect.vue'
 import ConfirmModal from '../../../components/common/ConfirmModal.vue'
 import ProductImageUploader from '../components/products/ProductImageUploader.vue'
 import ProductVariantEditor from '../components/products/ProductVariantEditor.vue'
@@ -325,23 +326,21 @@ async function handleSubmit() {
           </div>
         </section>
 
-        <section class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <section class="rounded-xl border border-slate-200 bg-white">
           <header class="border-b border-slate-100 px-5 py-3.5">
             <h2 class="text-sm font-semibold text-slate-900">Phân loại sản phẩm</h2>
           </header>
           <div class="space-y-4 p-5">
             <div>
               <label class="mb-1.5 block text-xs font-medium text-slate-700">Danh mục *</label>
-              <select
+              <CategoryTreeSelect
                 v-model="form.categoryId"
-                class="h-9 w-full rounded-lg border bg-white px-3 text-[13px] text-slate-800 outline-none focus:border-slate-400"
-                :class="errors.categoryId ? 'border-rose-400' : 'border-slate-200'"
-              >
-                <option value="" disabled>Chọn danh mục...</option>
-                <option v-for="cat in flatCategories" :key="cat.id" :value="cat.id">
-                  {{ '— '.repeat(cat.depth) }}{{ cat.name }}{{ !cat.effectivelyActive ? ' (Ẩn)' : '' }}
-                </option>
-              </select>
+                :categories="flatCategories"
+                :allow-empty="false"
+                placeholder="Chọn danh mục..."
+                :show-hidden-tag="true"
+                :has-error="Boolean(errors.categoryId)"
+              />
               <p v-if="errors.categoryId" class="mt-1 text-xs text-rose-600">{{ errors.categoryId }}</p>
             </div>
 

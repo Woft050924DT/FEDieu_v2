@@ -1,18 +1,69 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { isExactAdmin } from '../../../stores/authStore.js'
-import { useCatalogStore } from '../../../stores/catalogStore.js'
+import { LOW_STOCK_THRESHOLD } from '../../../stores/catalogStore.js'
 import { formatPrice } from '../../products/data/products.js'
+import { adminProductApi } from '../api/adminProductApi.js'
 import AdminKpiCard from '../components/AdminKpiCard.vue'
 import AdminRevenueChart from '../components/AdminRevenueChart.vue'
 import AdminLowStockAlert from '../components/dashboard/AdminLowStockAlert.vue'
 import AdminRecentOrdersTable from '../components/dashboard/AdminRecentOrdersTable.vue'
 import { useAdminOrders } from '../composables/useAdminOrders.js'
 
-const { lowStockItems } = useCatalogStore()
+const lowStockProducts = ref([])
 const { dashboardSummary, fetchSummary } = useAdminOrders()
 
-onMounted(fetchSummary)
+async function fetchLowStockProducts() {
+  if (!isExactAdmin.value) return
+  const res = await adminProductApi.list({ stock: 'low', status: 'active', limit: 20 })
+  if (!res.error && Array.isArray(res.data?.data)) {
+    lowStockProducts.value = res.data.data
+  }
+}
+
+onMounted(async () => {
+  await fetchSummary()
+  await fetchLowStockProducts()
+})
+
+const lowStockItems = computed(() => {
+  const alerts = []
+  for (const product of lowStockProducts.value) {
+    if (product.status !== 'active') continue
+    if (product.variants?.length) {
+      for (const variant of product.variants) {
+        const stock = Math.max(0, Number(variant.stock) || 0)
+        if (stock <= LOW_STOCK_THRESHOLD) {
+          alerts.push({
+            key: `${product.id}::${variant.id}`,
+            productId: product.id,
+            productName: product.name,
+            variantId: variant.id,
+            variantName: variant.name,
+            image: product.images?.[variant.imageIndex]?.src || product.images?.[0]?.src || '',
+            stock,
+            severity: stock === 0 ? 'out' : 'low',
+          })
+        }
+      }
+    } else {
+      const stock = Math.max(0, Number(product.stock) || 0)
+      if (stock <= LOW_STOCK_THRESHOLD) {
+        alerts.push({
+          key: product.id,
+          productId: product.id,
+          productName: product.name,
+          variantId: null,
+          variantName: '',
+          image: product.images?.[0]?.src || '',
+          stock,
+          severity: stock === 0 ? 'out' : 'low',
+        })
+      }
+    }
+  }
+  return alerts.sort((a, b) => a.stock - b.stock)
+})
 
 const recentOrders = computed(() => dashboardSummary.value.recentOrders)
 const completedRevenue = computed(() => dashboardSummary.value.completedRevenue)

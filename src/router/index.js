@@ -8,8 +8,12 @@ import AdminOrdersPage from "../modules/admin/pages/AdminOrdersPage.vue";
 import AdminProductFormPage from "../modules/admin/pages/AdminProductFormPage.vue";
 import AdminProductsPage from "../modules/admin/pages/AdminProductsPage.vue";
 import LoginPage from "../modules/auth/pages/LoginPage.vue";
+import RegisterPage from "../modules/auth/pages/RegisterPage.vue";
 import ProductDetailRoutePage from "../modules/products/pages/ProductDetailRoutePage.vue";
+import AboutPage from "../modules/store/pages/AboutPage.vue";
+import NotFoundPage from "../modules/store/pages/NotFoundPage.vue";
 import OrderLookupPage from "../modules/store/pages/OrderLookupPage.vue";
+import PolicyPage from "../modules/store/pages/PolicyPage.vue";
 import StorePage from "../modules/store/pages/StorePage.vue";
 import {
   isAdminUser,
@@ -23,8 +27,11 @@ const router = createRouter({
   routes: [
     { path: "/", name: "store", component: StorePage },
     { path: "/san-pham/:slug", name: "product-detail", component: ProductDetailRoutePage },
+    { path: "/gioi-thieu", name: "about", component: AboutPage },
+    { path: "/chinh-sach", name: "policy", component: PolicyPage },
     { path: "/tra-cuu-don", name: "order-lookup", component: OrderLookupPage },
     { path: "/dang-nhap", name: "user-login", component: LoginPage },
+    { path: "/dang-ky", name: "user-register", component: RegisterPage },
     { path: "/admin/login", name: "admin-login", component: AdminLoginPage },
     {
       path: "/admin",
@@ -91,7 +98,7 @@ const router = createRouter({
         },
       ],
     },
-    { path: "/:pathMatch(.*)*", redirect: "/" },
+    { path: "/:pathMatch(.*)*", name: "not-found", component: NotFoundPage },
   ],
 });
 
@@ -114,7 +121,7 @@ router.beforeEach(async (to) => {
     return { name: "admin-dashboard" };
   }
 
-  if (to.name === "user-login" && isAuthenticated.value) {
+  if (["user-login", "user-register"].includes(to.name) && isAuthenticated.value) {
     return { name: "store" };
   }
 });

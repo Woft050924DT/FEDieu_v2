@@ -1,4 +1,5 @@
 <script setup>
+import CategoryTreeSelect from "../../../../components/common/CategoryTreeSelect.vue";
 import { LOW_STOCK_THRESHOLD } from "../../../../stores/catalogStore.js";
 
 defineProps({
@@ -27,16 +28,12 @@ defineEmits([
   >
     <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center">
       <div class="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-        <select
-          :value="categoryId"
-          class="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[13px] text-slate-700 outline-none transition focus:border-slate-400"
-          @change="$emit('update:categoryId', $event.target.value)"
-        >
-          <option value="">Tất cả danh mục</option>
-          <option v-for="cat in categories" :key="cat.id" :value="cat.id">
-            {{ "— ".repeat(cat.depth) }}{{ cat.name }}
-          </option>
-        </select>
+        <CategoryTreeSelect
+          :model-value="categoryId"
+          :categories="categories"
+          empty-label="Tất cả danh mục"
+          @update:model-value="$emit('update:categoryId', $event)"
+        />
 
         <select
           :value="status"

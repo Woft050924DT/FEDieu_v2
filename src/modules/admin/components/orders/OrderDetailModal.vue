@@ -9,7 +9,7 @@ const props = defineProps({
   error: { type: String, default: '' },
 })
 
-const emit = defineEmits(['close', 'update-status', 'toggle-payment'])
+const emit = defineEmits(['close', 'update-status', 'toggle-payment', 'restore-stock'])
 
 const showCancelForm = ref(false)
 const cancelReason = ref('')
@@ -28,6 +28,10 @@ const statusMeta = computed(() =>
 
 const canCancel = computed(
   () => props.order && !['completed', 'cancelled'].includes(props.order.status),
+)
+
+const canRestoreStock = computed(
+  () => props.order && props.order.status === 'cancelled' && props.order.stockRestored === false,
 )
 
 function submitCancel() {
@@ -171,6 +175,26 @@ function advanceStatus() {
               <span class="text-orange-600">{{ formatCurrency(order.total) }}</span>
             </div>
           </div>
+        </div>
+
+        <!-- Khối xác nhận hoàn kho cho đơn hủy khi đang giao -->
+        <div
+          v-if="canRestoreStock"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4"
+        >
+          <div class="min-w-0 flex-1">
+            <p class="font-medium text-amber-900">Đơn hủy chưa hoàn tồn kho</p>
+            <p class="mt-0.5 text-xs text-amber-700">
+              Đơn bị hủy khi đang giao hàng. Khi đã nhận lại hàng hoàn về kho, bấm xác nhận để cộng lại tồn kho.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="shrink-0 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-amber-700"
+            @click="$emit('restore-stock', order)"
+          >
+            Xác nhận đã nhận hàng hoàn
+          </button>
         </div>
 
         <!-- Khối hủy đơn -->

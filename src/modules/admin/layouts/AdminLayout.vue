@@ -1,19 +1,22 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../../stores/authStore.js'
+import { sharedPendingOrdersCount, useAdminOrders } from '../composables/useAdminOrders.js'
 
 const route = useRoute()
 const router = useRouter()
 const { currentUser, isExactAdmin, logoutSession } = useAuthStore()
+const { fetchSummary } = useAdminOrders()
 
 const isMobileMenuOpen = ref(false)
-const pendingOrdersCount = 2
+
+onMounted(fetchSummary)
 
 const navItems = computed(() => {
   const items = [
     { to: '/admin', label: 'Tổng quan', exact: true },
-    { to: '/admin/orders', label: 'Đơn hàng', badge: pendingOrdersCount },
+    { to: '/admin/orders', label: 'Đơn hàng', badge: sharedPendingOrdersCount.value || null },
   ]
   if (isExactAdmin.value) {
     items.push(
