@@ -16,7 +16,10 @@ export const storeApi = {
   listProducts: (params) => apiClient.get(`/products${buildQuery(params)}`),
   getProductDetail: (slug) => apiClient.get(`/products/${encodeURIComponent(slug)}`),
   quoteProducts: (items) => apiClient.post('/products/quote', { items }),
-  createOrder: (payload) => apiClient.post('/orders', payload),
+  createOrder: (payload, idempotencyKey) =>
+    apiClient.post('/orders', payload, {
+      headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {},
+    }),
   lookupOrder: (code, phone) => apiClient.get(`/orders/lookup${buildQuery({ code, phone })}`),
   listMyOrders: () => apiClient.get('/orders/my'),
 }

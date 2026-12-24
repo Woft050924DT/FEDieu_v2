@@ -29,6 +29,7 @@ async function request(path, options = {}) {
       return {
         data: null,
         error: data?.message || `Yêu cầu thất bại (${response.status})`,
+        code: data?.code || null,
         status: response.status,
       }
     }

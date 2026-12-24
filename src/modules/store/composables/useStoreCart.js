@@ -15,17 +15,30 @@ function loadCart() {
   }
 }
 
+function createIdempotencyKey() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `ord-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+}
+
 const cartItems = ref(loadCart())
 const buyNowItem = ref(null)
 const isCartOpen = ref(false)
 const submittingOrder = ref(false)
 const refreshingPrices = ref(false)
 const priceChangedNotice = ref('')
+const checkoutIdempotencyKey = ref('')
+
+function resetCheckoutKey() {
+  checkoutIdempotencyKey.value = ''
+}
 
 watch(
   cartItems,
   (items) => {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items))
+    resetCheckoutKey()
   },
   { deep: true },
 )
@@ -34,6 +47,7 @@ watch(isCartOpen, (open) => {
   if (!open) {
     buyNowItem.value = null
     priceChangedNotice.value = ''
+    resetCheckoutKey()
   }
 })
 
@@ -115,6 +129,7 @@ export function useStoreCart() {
     const built = buildCartItem(payload)
     if (!built) return
 
+    resetCheckoutKey()
     buyNowItem.value = built
     isCartOpen.value = true
   }
@@ -229,6 +244,11 @@ export function useStoreCart() {
       return { data: null, error: 'Chưa có sản phẩm nào để đặt hàng.' }
     }
 
+    if (!checkoutIdempotencyKey.value) {
+      checkoutIdempotencyKey.value = createIdempotencyKey()
+    }
+    const idempotencyKey = checkoutIdempotencyKey.value
+
     submittingOrder.value = true
     const wasBuyNow = isBuyNowMode.value
     const payload = {
@@ -237,6 +257,7 @@ export function useStoreCart() {
       address: form.address.trim(),
       note: form.note.trim(),
       paymentMethod: form.paymentMethod,
+      expectedSubtotal: checkoutSubtotal.value,
       items: checkoutItems.value.map((item) => ({
         productId: item.productId,
         variantId: item.variantId || null,
@@ -244,15 +265,21 @@ export function useStoreCart() {
       })),
     }
 
-    const res = await storeApi.createOrder(payload)
+    const res = await storeApi.createOrder(payload, idempotencyKey)
     submittingOrder.value = false
     if (res.error) {
-      if (res.status === 409 && res.data?.code === 'PRICE_CHANGED') {
+      // Giữ nguyên key khi mất mạng (0) hoặc lỗi server (5xx) để retry không tạo đơn trùng;
+      // reset key khi BE từ chối bằng 4xx (đơn chưa từng được tạo)
+      if (res.status >= 400 && res.status < 500) {
+        resetCheckoutKey()
+      }
+      if (res.status === 409 && res.code === 'PRICE_CHANGED') {
         await refreshCartPrices()
       }
       return { data: null, error: res.error, status: res.status }
     }
 
+    resetCheckoutKey()
     if (wasBuyNow) {
       clearBuyNow()
     } else {
