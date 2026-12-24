@@ -19,6 +19,8 @@ const cartItems = ref(loadCart())
 const buyNowItem = ref(null)
 const isCartOpen = ref(false)
 const submittingOrder = ref(false)
+const refreshingPrices = ref(false)
+const priceChangedNotice = ref('')
 
 watch(
   cartItems,
@@ -29,7 +31,10 @@ watch(
 )
 
 watch(isCartOpen, (open) => {
-  if (!open) buyNowItem.value = null
+  if (!open) {
+    buyNowItem.value = null
+    priceChangedNotice.value = ''
+  }
 })
 
 function buildCartItem({
@@ -37,12 +42,15 @@ function buildCartItem({
   variantId = null,
   variant = '',
   unitPrice,
+  originalPrice,
   variantImage = '',
   maxStock = 99,
   quantity = 1,
 }) {
   const resolvedPrice = typeof unitPrice === 'number' ? unitPrice : product.price
   if (resolvedPrice <= 0) return null
+  const resolvedOriginal =
+    typeof originalPrice === 'number' && originalPrice > 0 ? originalPrice : resolvedPrice
 
   return {
     key: `${product.id}::${variantId || variant}`,
@@ -52,6 +60,7 @@ function buildCartItem({
     variantId,
     variant,
     unitPrice: resolvedPrice,
+    originalPrice: resolvedOriginal,
     variantImage: variantImage || product.images?.[0]?.src || '',
     maxStock,
     quantity: Math.min(maxStock, Math.max(1, quantity)),
@@ -95,6 +104,7 @@ export function useStoreCart() {
     if (existing) {
       existing.quantity = Math.min(built.maxStock, existing.quantity + built.quantity)
       existing.unitPrice = built.unitPrice
+      existing.originalPrice = built.originalPrice
       existing.maxStock = built.maxStock
     } else {
       cartItems.value.push(built)
@@ -132,6 +142,88 @@ export function useStoreCart() {
     cartItems.value = []
   }
 
+  function clearPriceChangedNotice() {
+    priceChangedNotice.value = ''
+  }
+
+  // Làm mới giá hiện tại cho giỏ hàng / mua ngay để phát hiện khi chương trình giảm giá bắt đầu hoặc kết thúc
+  async function refreshCartPrices() {
+    const targets = buyNowItem.value ? [buyNowItem.value] : cartItems.value
+    if (!targets.length) return { changed: false }
+
+    refreshingPrices.value = true
+    let anyChanged = false
+
+    const res = await storeApi.quoteProducts(
+      targets.map((item) => ({
+        productId: item.productId,
+        variantId: item.variantId || null,
+        quantity: item.quantity,
+      })),
+    )
+
+    if (!res.error && Array.isArray(res.data?.data?.items)) {
+      const quoteMap = new Map(
+        res.data.data.items.map((q) => [`${q.productId}::${q.variantId || ''}`, q]),
+      )
+      for (const item of targets) {
+        const quoted = quoteMap.get(`${item.productId}::${item.variantId || ''}`)
+        if (!quoted) continue
+        const nextPrice = Number(quoted.price) || item.unitPrice
+        const nextOriginal = Number(quoted.originalPrice ?? nextPrice) || nextPrice
+        if (nextPrice !== item.unitPrice) anyChanged = true
+        item.unitPrice = nextPrice
+        item.originalPrice = nextOriginal
+      }
+    } else if (res.status === 404) {
+      // Khi BE chưa có POST /products/quote, đối chiếu lại trực tiếp theo giá thật từ BE
+      const slugCache = new Map()
+      for (const item of targets) {
+        if (!item.productSlug) continue
+        let product = slugCache.get(item.productSlug)
+        if (product === undefined) {
+          const detailRes = await storeApi.getProductDetail(item.productSlug)
+          product = detailRes.data?.data?.product || null
+          slugCache.set(item.productSlug, product)
+        }
+        if (!product) continue
+
+        let orig = 0
+        let sale = 0
+        if (product.variants?.length) {
+          const variant = product.variants.find(
+            (v) => (item.variantId && v.id === item.variantId) || v.name === item.variant,
+          )
+          if (!variant) continue
+          orig = Math.max(0, Number(variant.originalPrice ?? variant.price) || 0)
+          sale =
+            typeof variant.salePrice === 'number' && variant.salePrice > 0 && variant.salePrice < orig
+              ? variant.salePrice
+              : orig
+        } else {
+          orig = Math.max(0, Number(product.originalPrice ?? product.price) || 0)
+          sale =
+            typeof product.salePrice === 'number' && product.salePrice > 0 && product.salePrice < orig
+              ? product.salePrice
+              : orig
+        }
+
+        if (sale > 0) {
+          if (sale !== item.unitPrice) anyChanged = true
+          item.unitPrice = sale
+          item.originalPrice = orig
+        }
+      }
+    }
+
+    refreshingPrices.value = false
+    if (anyChanged) {
+      priceChangedNotice.value =
+        'Giá một số sản phẩm đã thay đổi và vừa được cập nhật theo giá mới nhất.'
+    }
+    return { changed: anyChanged }
+  }
+
   async function submitOrder(form) {
     if (!checkoutItems.value.length) {
       return { data: null, error: 'Chưa có sản phẩm nào để đặt hàng.' }
@@ -154,7 +246,12 @@ export function useStoreCart() {
 
     const res = await storeApi.createOrder(payload)
     submittingOrder.value = false
-    if (res.error) return { data: null, error: res.error }
+    if (res.error) {
+      if (res.status === 409 && res.data?.code === 'PRICE_CHANGED') {
+        await refreshCartPrices()
+      }
+      return { data: null, error: res.error, status: res.status }
+    }
 
     if (wasBuyNow) {
       clearBuyNow()
@@ -171,6 +268,8 @@ export function useStoreCart() {
     isBuyNowMode,
     isCartOpen,
     submittingOrder,
+    refreshingPrices,
+    priceChangedNotice,
     cartCount,
     subtotal,
     shippingFee,
@@ -184,6 +283,8 @@ export function useStoreCart() {
     updateQuantity,
     removeItem,
     clearCart,
+    clearPriceChangedNotice,
+    refreshCartPrices,
     submitOrder,
   }
 }

@@ -29,12 +29,25 @@ const categoryLabel = computed(
   () => getCategoryPath(props.product.categoryId) || props.product.category || ''
 )
 
+const originalPrice = computed(() => {
+  if (hasVariants.value) {
+    return Math.max(0, Number(activeVariantObj.value?.originalPrice ?? activeVariantObj.value?.price) || 0)
+  }
+  return Math.max(0, Number(props.product.originalPrice ?? props.product.price) || 0)
+})
+
 const currentPrice = computed(() => {
   if (hasVariants.value) {
-    return Math.max(0, Number(activeVariantObj.value?.price) || 0)
+    const sale = Number(activeVariantObj.value?.salePrice)
+    if (sale > 0 && sale < originalPrice.value) return sale
+    return originalPrice.value
   }
-  return Math.max(0, Number(props.product.price) || 0)
+  const sale = Number(props.product.salePrice)
+  if (sale > 0 && sale < originalPrice.value) return sale
+  return originalPrice.value
 })
+
+const hasSale = computed(() => originalPrice.value > 0 && currentPrice.value < originalPrice.value)
 
 const currentStock = computed(() => {
   if (hasVariants.value) {
@@ -107,6 +120,7 @@ function addToCart() {
     variantId: activeVariantObj.value?.id || null,
     variant: selectedVariant.value,
     unitPrice: currentPrice.value,
+    originalPrice: originalPrice.value,
     variantImage: selectedImage.value?.src || productImages.value[0]?.src || '',
     maxStock: currentStock.value,
     quantity: quantity.value,
@@ -125,6 +139,7 @@ function buyNow() {
     variantId: activeVariantObj.value?.id || null,
     variant: selectedVariant.value,
     unitPrice: currentPrice.value,
+    originalPrice: originalPrice.value,
     variantImage: selectedImage.value?.src || productImages.value[0]?.src || '',
     maxStock: currentStock.value,
     quantity: quantity.value,
@@ -196,7 +211,12 @@ function buyNow() {
             {{ product.badge }}
           </span>
         </div>
-        <p class="mt-5 text-3xl font-black text-orange-600">{{ formatUnitPrice(currentPrice) }}</p>
+        <div class="mt-5 flex flex-wrap items-baseline gap-3">
+          <p class="text-3xl font-black text-orange-600">{{ formatUnitPrice(currentPrice) }}</p>
+          <p v-if="hasSale" class="text-lg font-semibold text-slate-400 line-through">
+            {{ formatUnitPrice(originalPrice) }}
+          </p>
+        </div>
 
         <div class="mt-7 border-y border-slate-100 py-5">
           <h2 class="text-base font-bold text-slate-900">Mô tả sản phẩm</h2>

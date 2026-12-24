@@ -15,6 +15,7 @@ export const storeApi = {
   listCategories: () => apiClient.get('/categories'),
   listProducts: (params) => apiClient.get(`/products${buildQuery(params)}`),
   getProductDetail: (slug) => apiClient.get(`/products/${encodeURIComponent(slug)}`),
+  quoteProducts: (items) => apiClient.post('/products/quote', { items }),
   createOrder: (payload) => apiClient.post('/orders', payload),
   lookupOrder: (code, phone) => apiClient.get(`/orders/lookup${buildQuery({ code, phone })}`),
   listMyOrders: () => apiClient.get('/orders/my'),

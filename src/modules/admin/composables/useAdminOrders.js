@@ -61,6 +61,7 @@ export function useAdminOrders() {
   })
   const dashboardSummary = ref({
     completedRevenue: 0,
+    totalDiscount: 0,
     pendingCount: 0,
     confirmedCount: 0,
     shippingCount: 0,

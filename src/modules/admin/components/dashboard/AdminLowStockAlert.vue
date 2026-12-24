@@ -73,7 +73,7 @@ defineProps({
           </span>
 
           <RouterLink
-            :to="{ name: 'admin-product-edit', params: { id: item.productId } }"
+            :to="{ name: 'admin-products', query: { edit: item.productId } }"
             class="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700"
           >
             Nhập thêm →

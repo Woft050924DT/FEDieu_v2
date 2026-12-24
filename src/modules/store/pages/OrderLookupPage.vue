@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import OrderStatusTimeline from '../../../components/common/OrderStatusTimeline.vue'
 import AppFooter from '../../../components/layout/AppFooter.vue'
 import AppHeader from '../../../components/layout/AppHeader.vue'
 import { useAuthStore } from '../../../stores/authStore.js'
@@ -202,26 +203,19 @@ async function handleLogout() {
                 <p class="truncate font-medium text-slate-900">{{ item.productName }}</p>
                 <p v-if="item.variantName" class="text-xs text-slate-500">{{ item.variantName }}</p>
               </div>
-              <p class="font-semibold text-slate-900">{{ formatCurrency(item.price * item.quantity) }}</p>
+              <div class="text-right">
+                <p class="font-semibold text-slate-900">{{ formatCurrency(item.price * item.quantity) }}</p>
+                <p v-if="(item.originalPrice ?? item.price) > item.price" class="text-xs text-slate-400 line-through">
+                  {{ formatCurrency(item.originalPrice * item.quantity) }}
+                </p>
+              </div>
             </div>
           </div>
 
-          <div v-if="lookedUpOrder.statusHistory?.length">
-            <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Tiến độ xử lý</p>
-            <ol class="space-y-2 border-l-2 border-slate-200 pl-4 text-xs">
-              <li v-for="(entry, idx) in lookedUpOrder.statusHistory" :key="idx" class="relative">
-                <span
-                  class="absolute -left-[21px] top-1 size-2.5 rounded-full border-2 border-white"
-                  :class="ORDER_STATUS_CONFIG[entry.status]?.dotClass || 'bg-slate-400'"
-                ></span>
-                <p class="font-medium text-slate-800">
-                  {{ ORDER_STATUS_CONFIG[entry.status]?.label || entry.status }}
-                  <span class="font-normal text-slate-400">· {{ entry.changedAt }}</span>
-                </p>
-                <p v-if="entry.note" class="text-slate-500">{{ entry.note }}</p>
-              </li>
-            </ol>
-          </div>
+          <OrderStatusTimeline
+            :history="lookedUpOrder.statusHistory"
+            title="Tiến độ xử lý"
+          />
         </section>
       </div>
 

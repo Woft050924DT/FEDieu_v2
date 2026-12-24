@@ -67,6 +67,7 @@ const lowStockItems = computed(() => {
 
 const recentOrders = computed(() => dashboardSummary.value.recentOrders)
 const completedRevenue = computed(() => dashboardSummary.value.completedRevenue)
+const totalDiscount = computed(() => Number(dashboardSummary.value.totalDiscount) || 0)
 const pendingCount = computed(() => dashboardSummary.value.pendingCount)
 const shippingCount = computed(() => dashboardSummary.value.shippingCount)
 const completedCount = computed(() => dashboardSummary.value.completedCount)
@@ -74,12 +75,19 @@ const completedCount = computed(() => dashboardSummary.value.completedCount)
 
 <template>
   <div class="space-y-6">
-    <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Chỉ số tổng quan">
+    <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="Chỉ số tổng quan">
       <AdminKpiCard
         label="Doanh thu thực nhận"
         :value="formatPrice(completedRevenue)"
         hint="Tính từ các đơn hoàn thành gần đây"
         accent="emerald"
+      />
+      <AdminKpiCard
+        label="Tổng tiền đã giảm"
+        :value="formatPrice(totalDiscount)"
+        hint="Bấm để xem chương trình giảm giá →"
+        :to="isExactAdmin ? { name: 'admin-promotions' } : null"
+        accent="orange"
       />
       <AdminKpiCard
         label="Đơn chờ xác nhận"

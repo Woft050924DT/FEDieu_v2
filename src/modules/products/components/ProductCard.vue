@@ -1,9 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
-import {
-  getProductPriceSummary,
-  isProductOutOfStock,
-} from '../../../stores/catalogStore.js'
+import { getProductDisplayPriceSummary } from '../../../helpers/promotionPricing.js'
+import { isProductOutOfStock } from '../../../stores/catalogStore.js'
 import { useStoreCatalog } from '../../store/composables/useStoreCatalog.js'
 
 const props = defineProps({ product: { type: Object, required: true } })
@@ -15,7 +13,7 @@ const imageError = ref(false)
 const categoryName = computed(
   () => getCategoryById(props.product.categoryId)?.name || props.product.category || ''
 )
-const priceSummary = computed(() => getProductPriceSummary(props.product))
+const priceSummary = computed(() => getProductDisplayPriceSummary(props.product))
 const outOfStock = computed(() => isProductOutOfStock(props.product))
 const coverImage = computed(() => props.product.images?.[0] || null)
 </script>
@@ -53,6 +51,10 @@ const coverImage = computed(() => props.product.images?.[0] || null)
     <button type="button" class="mt-1 min-h-12 text-left font-semibold leading-6 text-slate-900 hover:text-orange-700" @click="$emit('select-product', product)">
       {{ product.name }}
     </button>
-    <p class="mt-2 font-bold text-orange-600">{{ priceSummary.label }}</p>
+    <div v-if="priceSummary.hasSale" class="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <span class="font-bold text-orange-600">{{ priceSummary.saleLabel }}</span>
+      <span class="text-xs font-medium text-slate-400 line-through">{{ priceSummary.originalLabel }}</span>
+    </div>
+    <p v-else class="mt-2 font-bold text-orange-600">{{ priceSummary.label }}</p>
   </article>
 </template>

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import OrderStatusTimeline from '../../../../components/common/OrderStatusTimeline.vue'
 import { formatCurrency } from '../../../../stores/catalogStore.js'
 import { ORDER_STATUS_CONFIG, PAYMENT_METHOD_LABELS } from '../../composables/useAdminOrders.js'
 
@@ -152,10 +153,19 @@ function advanceStatus() {
                 <p v-if="item.variantName" class="text-xs text-slate-500">
                   Phân loại: {{ item.variantName }}
                 </p>
+                <p v-if="item.promotionName" class="mt-0.5 text-[11px] text-orange-600">
+                  CT giảm giá: {{ item.promotionName }}
+                </p>
               </div>
               <div class="text-right">
                 <p class="font-medium text-slate-900">{{ formatCurrency(item.price * item.quantity) }}</p>
                 <p class="text-xs text-slate-400">
+                  <span
+                    v-if="(item.originalPrice ?? item.price) > item.price"
+                    class="mr-1 line-through"
+                  >
+                    {{ formatCurrency(item.originalPrice) }}
+                  </span>
                   {{ formatCurrency(item.price) }} × {{ item.quantity }}
                 </p>
               </div>
@@ -165,6 +175,10 @@ function advanceStatus() {
             <div class="flex justify-between text-slate-600">
               <span>Tạm tính</span>
               <span>{{ formatCurrency(order.subtotal) }}</span>
+            </div>
+            <div v-if="(order.discountTotal || 0) > 0" class="flex justify-between text-emerald-700">
+              <span>Đã giảm từ chương trình</span>
+              <span>−{{ formatCurrency(order.discountTotal) }}</span>
             </div>
             <div class="flex justify-between text-slate-600">
               <span>Phí vận chuyển</span>
@@ -231,28 +245,7 @@ function advanceStatus() {
         </div>
 
         <!-- Lịch sử trạng thái -->
-        <div>
-          <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Lịch sử xử lý
-          </p>
-          <ol class="space-y-2 border-l-2 border-slate-200 pl-4">
-            <li
-              v-for="(entry, idx) in order.statusHistory"
-              :key="idx"
-              class="relative text-xs"
-            >
-              <span
-                class="absolute -left-[21px] top-1 size-2.5 rounded-full border-2 border-white"
-                :class="ORDER_STATUS_CONFIG[entry.status]?.dotClass || 'bg-slate-400'"
-              ></span>
-              <p class="font-medium text-slate-800">
-                {{ ORDER_STATUS_CONFIG[entry.status]?.label || entry.status }}
-                <span class="font-normal text-slate-400">· {{ entry.changedAt }} · {{ entry.changedBy }}</span>
-              </p>
-              <p v-if="entry.note" class="mt-0.5 text-slate-500">{{ entry.note }}</p>
-            </li>
-          </ol>
-        </div>
+        <OrderStatusTimeline :history="order.statusHistory" show-actor />
       </div>
 
       <footer class="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 bg-slate-50/50 px-6 py-3.5">
