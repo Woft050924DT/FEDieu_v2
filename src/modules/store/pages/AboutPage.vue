@@ -3,6 +3,7 @@ import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import AppFooter from "../../../components/layout/AppFooter.vue";
 import AppHeader from "../../../components/layout/AppHeader.vue";
+import { SHOP_CONFIG } from "../../../config/shopConfig.js";
 import { useAuthStore } from "../../../stores/authStore.js";
 import { ALL_CATEGORY_ID } from "../../../stores/catalogStore.js";
 import CartDrawer from "../../cart/components/CartDrawer.vue";
@@ -15,58 +16,44 @@ const { flatCategories, fetchCategories } = useStoreCatalog();
 const { isCartOpen, cartCount } = useStoreCart();
 
 const shopInfo = {
-  brandName: "Điếu Cày Trung Vân",
-  introLine:
-    "Website chính thức và duy nhất của Điếu Cày Trung Vân. Hiện tại chúng mình chỉ nhận đơn hàng trên website chứ không nhận bất kỳ nơi nào khác nhé!",
+  brandName: SHOP_CONFIG.brandName,
+  introLine: `Website chính thức và duy nhất của ${SHOP_CONFIG.brandName}. Hiện tại chúng mình chỉ nhận đơn hàng trên website chứ không nhận bất kỳ nơi nào khác nhé!`,
   promoLine:
     "Nếu có ưu đãi cũng sẽ được thông báo công khai trên các kênh CHÍNH THỨC VÀ DUY NHẤT sau đây:",
-  channels: [
-    {
-      label: "Website",
-      text: "https://dieucaytrungvan.vn/",
-      href: "https://dieucaytrungvan.vn/",
-    },
-    {
-      label: "Fanpage",
-      text: "https://www.facebook.com/dieucaytrungvan/",
-      href: "https://www.facebook.com/dieucaytrungvan/",
-    },
-    {
-      label: "Group Facebook",
-      text: "https://www.facebook.com/share/19HmDtMRvB/?mibextid=wwXIfr",
-      href: "https://www.facebook.com/share/19HmDtMRvB/?mibextid=wwXIfr",
-    },
-    {
-      label: "Instagram",
-      text: "https://www.instagram.com/dieucaytrungvan/",
-      href: "https://www.instagram.com/dieucaytrungvan/",
-    },
-  ],
-  email: "dieucaytrungvan@gmail.com",
-  closingLine: "Điếu Cày Trung Vân xin vui lòng được phục vụ quý khách!",
+  channels: SHOP_CONFIG.channels,
+  email: SHOP_CONFIG.email,
+  closingLine: `${SHOP_CONFIG.brandName} xin vui lòng được phục vụ quý khách!`,
   generalInfo: [
     {
       code: "1.1.",
       label: "Tên hộ kinh doanh",
-      value: "Hộ kinh doanh Điếu Cày Trung Vân",
+      value: SHOP_CONFIG.businessName,
     },
-    { code: "1.2.", label: "Địa chỉ", value: "Hà Nội, Việt Nam" },
-    { code: "1.3.", label: "Số điện thoại liên hệ", value: "0397491105" },
-    { code: "1.4.", label: "Mã số hộ kinh doanh", value: "Đang cập nhật" },
+    { code: "1.2.", label: "Địa chỉ", value: SHOP_CONFIG.address },
+    {
+      code: "1.3.",
+      label: "Số điện thoại liên hệ",
+      value: SHOP_CONFIG.hotlineDisplay,
+    },
+    {
+      code: "1.4.",
+      label: "Mã số hộ kinh doanh",
+      value: SHOP_CONFIG.legal.taxCode,
+    },
     {
       code: "1.5.",
       label: "Mã số đăng kí hộ kinh doanh",
-      value: "Đang cập nhật",
+      value: SHOP_CONFIG.legal.registrationCode,
     },
     {
       code: "1.6.",
       label: "Đăng ký lần đầu",
-      value: "Ngày 01 tháng 01 năm 2024",
+      value: SHOP_CONFIG.legal.firstRegisteredDate,
     },
     {
       code: "1.7.",
       label: "Đăng ký thay đổi gần nhất",
-      value: "Ngày 12 tháng 12 năm 2026",
+      value: SHOP_CONFIG.legal.latestUpdatedDate,
     },
   ],
 };

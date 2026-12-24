@@ -3,8 +3,9 @@ import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppFooter from '../../../components/layout/AppFooter.vue'
 import AppHeader from '../../../components/layout/AppHeader.vue'
+import { SHOP_CONFIG } from '../../../config/shopConfig.js'
 import { useAuthStore } from '../../../stores/authStore.js'
-import { ALL_CATEGORY_ID } from '../../../stores/catalogStore.js'
+import { ALL_CATEGORY_ID, formatCurrency } from '../../../stores/catalogStore.js'
 import CartDrawer from '../../cart/components/CartDrawer.vue'
 import { useStoreCart } from '../composables/useStoreCart.js'
 import { useStoreCatalog } from '../composables/useStoreCatalog.js'
@@ -53,9 +54,10 @@ async function handleLogout() {
         <section id="van-chuyen" class="scroll-mt-24 space-y-3 border-b border-slate-100 pb-8">
           <h2 class="text-xl font-bold text-slate-950">1. Chính sách vận chuyển &amp; thanh toán</h2>
           <ul class="list-disc space-y-2 pl-5">
-            <li>Giao hàng toàn quốc qua đơn vị vận chuyển đối tác. Thời gian giao hàng dự kiến từ 2–5 ngày làm việc tùy khu vực.</li>
-            <li><strong>Miễn phí vận chuyển</strong> cho đơn hàng từ <strong>500.000đ</strong> trở lên. Đơn dưới 500.000đ áp dụng phí ship đồng giá 30.000đ.</li>
-            <li>Hỗ trợ 2 hình thức thanh toán: <strong>Thanh toán khi nhận hàng (COD)</strong> và <strong>Chuyển khoản ngân hàng</strong>.</li>
+            <li>Giao hàng toàn quốc qua đơn vị vận chuyển đối tác. Thời gian giao hàng dự kiến từ {{ SHOP_CONFIG.shipping.estimatedDays }} tùy khu vực.</li>
+            <li><strong>Miễn phí vận chuyển</strong> cho đơn hàng từ <strong>{{ formatCurrency(SHOP_CONFIG.shipping.freeThreshold) }}</strong> trở lên. Đơn dưới {{ formatCurrency(SHOP_CONFIG.shipping.freeThreshold) }} áp dụng phí ship đồng giá {{ formatCurrency(SHOP_CONFIG.shipping.defaultFee) }}.</li>
+            <li v-if="SHOP_CONFIG.bankTransfer.enabled">Hỗ trợ 2 hình thức thanh toán: <strong>Thanh toán khi nhận hàng (COD)</strong> và <strong>Chuyển khoản ngân hàng</strong>.</li>
+            <li v-else>Hỗ trợ hình thức <strong>Thanh toán khi nhận hàng (COD)</strong>.</li>
             <li>Quý khách được kiểm tra ngoại quan sản phẩm (đúng mẫu mã, không nứt vỡ) trước khi thanh toán.</li>
           </ul>
         </section>
@@ -63,10 +65,10 @@ async function handleLogout() {
         <section id="doi-tra" class="scroll-mt-24 space-y-3 border-b border-slate-100 pb-8">
           <h2 class="text-xl font-bold text-slate-950">2. Chính sách đổi trả &amp; bảo hành</h2>
           <ul class="list-disc space-y-2 pl-5">
-            <li>Hỗ trợ đổi mới miễn phí trong vòng <strong>7 ngày</strong> kể từ ngày nhận hàng nếu sản phẩm bị nứt, vỡ do vận chuyển hoặc giao sai mẫu/phân loại.</li>
+            <li>Hỗ trợ đổi mới miễn phí trong vòng <strong>{{ SHOP_CONFIG.policy.returnDays }} ngày</strong> kể từ ngày nhận hàng nếu sản phẩm bị nứt, vỡ do vận chuyển hoặc giao sai mẫu/phân loại.</li>
             <li>Vui lòng quay video mở hộp khi nhận hàng để cửa hàng hỗ trợ xử lý đổi trả nhanh nhất.</li>
             <li>Sản phẩm đổi trả cần giữ nguyên tình trạng ban đầu, chưa qua sử dụng (trừ trường hợp lỗi kỹ thuật từ sản xuất).</li>
-            <li>Liên hệ trực tiếp qua Fanpage chính thức hoặc Hotline để được hướng dẫn gửi đổi trả.</li>
+            <li>Liên hệ trực tiếp qua Fanpage chính thức hoặc Hotline <strong>{{ SHOP_CONFIG.hotlineDisplay }}</strong> để được hướng dẫn gửi đổi trả.</li>
           </ul>
         </section>
 

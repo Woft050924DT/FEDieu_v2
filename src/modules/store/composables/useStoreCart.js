@@ -1,9 +1,10 @@
 import { computed, ref, watch } from 'vue'
+import { SHOP_CONFIG } from '../../../config/shopConfig.js'
 import { storeApi } from '../api/storeApi.js'
 
 const CART_STORAGE_KEY = 'dieu_cart_items_v2'
-const FREE_SHIPPING_THRESHOLD = 500000
-const DEFAULT_SHIPPING_FEE = 30000
+const FREE_SHIPPING_THRESHOLD = SHOP_CONFIG.shipping.freeThreshold
+const DEFAULT_SHIPPING_FEE = SHOP_CONFIG.shipping.defaultFee
 
 function loadCart() {
   try {

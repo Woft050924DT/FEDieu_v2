@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { SHOP_CONFIG } from '../../../config/shopConfig.js'
 import { formatUnitPrice } from '../../../stores/catalogStore.js'
 import { useStoreCatalog } from '../../store/composables/useStoreCatalog.js'
 
@@ -243,7 +244,8 @@ function buyNow() {
               Liên hệ báo giá
             </button>
             <p v-if="contactNotice" class="mt-2.5 text-center text-xs font-medium text-orange-800">
-              Hotline / Zalo Điếu Cày Trung Vân: <strong>0912 345 678</strong> (Hỗ trợ 8:00 – 21:00)
+              Hotline / Zalo {{ SHOP_CONFIG.brandName }}:
+              <strong>{{ SHOP_CONFIG.hotlineDisplay }}</strong> (Hỗ trợ {{ SHOP_CONFIG.supportHours }})
             </p>
           </div>
         </template>
@@ -282,7 +284,7 @@ function buyNow() {
         <ul class="mt-6 grid gap-2 rounded-2xl bg-slate-50 p-4 text-xs text-slate-600 sm:grid-cols-3">
           <li>✓ Kiểm tra hàng trước khi nhận</li>
           <li>✓ Đóng gói chống sốc cẩn thận</li>
-          <li>✓ Hỗ trợ đổi trả trong 7 ngày</li>
+          <li>✓ Hỗ trợ đổi trả trong {{ SHOP_CONFIG.policy.returnDays }} ngày</li>
         </ul>
       </div>
     </section>

@@ -1,5 +1,6 @@
 <script setup>
 import { reactive, ref, watch } from "vue";
+import { SHOP_CONFIG } from "../../../config/shopConfig.js";
 import { formatPrice } from "../../products/data/products.js";
 import { useStoreCart } from "../../store/composables/useStoreCart.js";
 
@@ -24,12 +25,8 @@ const step = ref("cart"); // 'cart' | 'checkout' | 'success'
 const createdOrder = ref(null);
 const formError = ref("");
 
-// TODO(PROD): Cập nhật thông tin tài khoản ngân hàng thật của cửa hàng (hoặc đọc từ API Cài đặt)
-const BANK_TRANSFER_INFO = {
-  bankName: "Ngân hàng TMCP (Cập nhật trước khi mở bán)",
-  accountNumber: "Đang cập nhật",
-  accountHolder: "DIEU CAY TRUNG VAN",
-};
+const bankTransfer = SHOP_CONFIG.bankTransfer;
+const VN_PHONE_REGEX = /^0[35789]\d{8}$/;
 
 const form = reactive({
   fullName: "",
@@ -57,6 +54,7 @@ function closeDrawer() {
 }
 
 async function handleSubmitOrder() {
+  if (submittingOrder.value) return;
   formError.value = "";
   if (!form.fullName.trim() || !form.phone.trim() || !form.address.trim()) {
     formError.value =
@@ -64,7 +62,22 @@ async function handleSubmitOrder() {
     return;
   }
 
-  const { data, error } = await submitCartOrder(form);
+  const normalizedPhone = form.phone
+    .trim()
+    .replace(/[\s.-]+/g, "")
+    .replace(/^\+84/, "0")
+    .replace(/^84(?=\d{9}$)/, "0");
+  if (!VN_PHONE_REGEX.test(normalizedPhone)) {
+    formError.value =
+      "Số điện thoại không hợp lệ (gồm 10 chữ số, bắt đầu bằng 03, 05, 07, 08 hoặc 09).";
+    return;
+  }
+
+  const { data, error } = await submitCartOrder({
+    ...form,
+    phone: normalizedPhone,
+    paymentMethod: bankTransfer.enabled ? form.paymentMethod : "cod",
+  });
   if (error) {
     formError.value = error;
     return;
@@ -215,7 +228,8 @@ async function handleSubmitOrder() {
             </div>
           </div>
           <p v-if="shippingFee > 0" class="mt-2 text-xs text-slate-400">
-            Miễn phí vận chuyển cho đơn từ 500.000đ.
+            Miễn phí vận chuyển cho đơn từ
+            {{ formatPrice(SHOP_CONFIG.shipping.freeThreshold) }}.
           </p>
           <button
             type="button"
@@ -305,7 +319,10 @@ async function handleSubmitOrder() {
             <label class="mb-1.5 block text-sm font-semibold text-slate-700"
               >Phương thức thanh toán</label
             >
-            <div class="grid grid-cols-2 gap-2.5 text-sm">
+            <div
+              class="grid gap-2.5 text-sm"
+              :class="bankTransfer.enabled ? 'grid-cols-2' : 'grid-cols-1'"
+            >
               <button
                 type="button"
                 class="rounded-xl border px-3 py-2.5 font-semibold"
@@ -319,6 +336,7 @@ async function handleSubmitOrder() {
                 Thanh toán COD
               </button>
               <button
+                v-if="bankTransfer.enabled"
                 type="button"
                 class="rounded-xl border px-3 py-2.5 font-semibold"
                 :class="
@@ -398,8 +416,14 @@ async function handleSubmitOrder() {
             trong thời gian sớm nhất.
           </p>
 
+          <p v-if="createdOrder?.total" class="mt-2 text-sm font-semibold text-slate-700">
+            Tổng thanh toán:
+            <span class="text-orange-600">{{ formatPrice(createdOrder.total) }}</span>
+          </p>
+
           <div
             v-if="
+              bankTransfer.enabled &&
               (createdOrder?.paymentMethod || form.paymentMethod) === 'bank'
             "
             class="mt-4 rounded-2xl border border-orange-200 bg-orange-50/70 p-4 text-left text-xs leading-5 text-slate-700"
@@ -407,17 +431,17 @@ async function handleSubmitOrder() {
             <p class="font-bold text-orange-800">Thông tin chuyển khoản</p>
             <p class="mt-1.5">
               <span class="text-slate-500">Ngân hàng:</span>
-              {{ BANK_TRANSFER_INFO.bankName }}
+              {{ bankTransfer.bankName }}
             </p>
             <p>
               <span class="text-slate-500">Số tài khoản:</span>
               <span class="font-semibold text-slate-900">{{
-                BANK_TRANSFER_INFO.accountNumber
+                bankTransfer.accountNumber
               }}</span>
             </p>
             <p>
               <span class="text-slate-500">Chủ tài khoản:</span>
-              {{ BANK_TRANSFER_INFO.accountHolder }}
+              {{ bankTransfer.accountHolder }}
             </p>
             <p v-if="createdOrder?.total">
               <span class="text-slate-500">Số tiền:</span>
