@@ -4,6 +4,7 @@ import { isExactAdmin } from '../../../stores/authStore.js'
 import { LOW_STOCK_THRESHOLD } from '../../../stores/catalogStore.js'
 import { formatPrice } from '../../products/data/products.js'
 import { adminProductApi } from '../api/adminProductApi.js'
+import AdminFeedbackBanner from '../components/AdminFeedbackBanner.vue'
 import AdminKpiCard from '../components/AdminKpiCard.vue'
 import AdminRevenueChart from '../components/AdminRevenueChart.vue'
 import AdminLowStockAlert from '../components/dashboard/AdminLowStockAlert.vue'
@@ -11,18 +12,28 @@ import AdminRecentOrdersTable from '../components/dashboard/AdminRecentOrdersTab
 import { useAdminOrders } from '../composables/useAdminOrders.js'
 
 const lowStockProducts = ref([])
+const lowStockTotalProducts = ref(0)
+const feedback = ref(null)
 const { dashboardSummary, fetchSummary } = useAdminOrders()
 
 async function fetchLowStockProducts() {
   if (!isExactAdmin.value) return
   const res = await adminProductApi.list({ stock: 'low', status: 'active', limit: 20 })
-  if (!res.error && Array.isArray(res.data?.data)) {
+  if (res.error) {
+    feedback.value = { type: 'error', text: `Không thể tải cảnh báo tồn kho: ${res.error}` }
+    return
+  }
+  if (Array.isArray(res.data?.data)) {
     lowStockProducts.value = res.data.data
+    lowStockTotalProducts.value = Number(res.data?.pagination?.total) || res.data.data.length
   }
 }
 
 onMounted(async () => {
-  await fetchSummary()
+  const summaryRes = await fetchSummary()
+  if (summaryRes.error) {
+    feedback.value = { type: 'error', text: `Không thể tải thống kê tổng quan: ${summaryRes.error}` }
+  }
   await fetchLowStockProducts()
 })
 
@@ -75,11 +86,13 @@ const completedCount = computed(() => dashboardSummary.value.completedCount)
 
 <template>
   <div class="space-y-6">
+    <AdminFeedbackBanner :feedback="feedback" @close="feedback = null" />
+
     <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="Chỉ số tổng quan">
       <AdminKpiCard
         label="Doanh thu thực nhận"
         :value="formatPrice(completedRevenue)"
-        hint="Tính từ các đơn hoàn thành gần đây"
+        hint="Tính từ các đơn hoàn thành đã thanh toán"
         accent="emerald"
       />
       <AdminKpiCard
@@ -112,7 +125,12 @@ const completedCount = computed(() => dashboardSummary.value.completedCount)
       />
     </section>
 
-    <AdminLowStockAlert v-if="isExactAdmin" :items="lowStockItems" />
+    <AdminLowStockAlert
+      v-if="isExactAdmin"
+      :items="lowStockItems"
+      :total-products="lowStockTotalProducts"
+      :shown-products="lowStockProducts.length"
+    />
 
     <AdminRevenueChart />
 

@@ -13,6 +13,7 @@ const {
   flatCategories,
   pagination,
   loading,
+  submitting,
   error: loadError,
   fetchCategories,
   createCategory,
@@ -29,6 +30,8 @@ const limit = ref(10)
 const collapsedIds = ref(new Set())
 const feedback = ref(null)
 const deleteTarget = ref(null)
+const deleting = ref(false)
+const togglingId = ref(null)
 
 const draftFilters = reactive({
   search: '',
@@ -188,6 +191,7 @@ function openEditModal(category) {
 }
 
 async function submitModal(payload) {
+  if (submitting.value) return
   modal.error = ''
   const result =
     modal.mode === 'create'
@@ -218,7 +222,10 @@ async function submitModal(payload) {
 }
 
 async function handleToggleActive(category) {
+  if (togglingId.value) return
+  togglingId.value = category.id
   const { error, message } = await toggleCategoryActive(category.id)
+  togglingId.value = null
   if (error) {
     feedback.value = { type: 'error', text: error }
     return
@@ -254,9 +261,11 @@ function requestDelete(category) {
 }
 
 async function confirmDelete() {
-  if (!deleteTarget.value) return
+  if (!deleteTarget.value || deleting.value) return
+  deleting.value = true
   const name = deleteTarget.value.name
   const { error, message } = await deleteCategory(deleteTarget.value.id)
+  deleting.value = false
   deleteTarget.value = null
   if (error) {
     feedback.value = { type: 'error', text: error }
@@ -332,6 +341,7 @@ async function confirmDelete() {
       :initial-data="modal.initialData"
       :parent-options="parentOptions"
       :error="modal.error"
+      :submitting="submitting"
       @close="modal.open = false"
       @submit="submitModal"
     />
@@ -342,6 +352,7 @@ async function confirmDelete() {
       :message="deleteTarget ? `Bạn có chắc muốn xóa danh mục &quot;${deleteTarget.name}&quot;? Thao tác này không thể hoàn tác.` : ''"
       confirm-text="Xóa danh mục"
       variant="danger"
+      :loading="deleting"
       @cancel="deleteTarget = null"
       @confirm="confirmDelete"
     />

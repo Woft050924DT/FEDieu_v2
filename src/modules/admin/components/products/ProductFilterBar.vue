@@ -1,6 +1,6 @@
 <script setup>
-import CategoryTreeSelect from "../../../../components/common/CategoryTreeSelect.vue";
-import { LOW_STOCK_THRESHOLD } from "../../../../stores/catalogStore.js";
+import CategoryTreeSelect from '../../../../components/common/CategoryTreeSelect.vue'
+import { LOW_STOCK_THRESHOLD } from '../../../../stores/catalogStore.js'
 
 defineProps({
   search: { type: String, required: true },
@@ -10,15 +10,16 @@ defineProps({
   categories: { type: Array, required: true },
   hasActiveFilter: { type: Boolean, default: false },
   resultCount: { type: Number, required: true },
-});
+})
 
 defineEmits([
-  "update:search",
-  "update:categoryId",
-  "update:status",
-  "update:stock",
-  "search-submit",
-]);
+  'update:search',
+  'update:categoryId',
+  'update:status',
+  'update:stock',
+  'search-submit',
+  'reset',
+])
 </script>
 
 <template>
@@ -62,19 +63,8 @@ defineEmits([
             fill="none"
             aria-hidden="true"
           >
-            <circle
-              cx="11"
-              cy="11"
-              r="7"
-              stroke="currentColor"
-              stroke-width="1.8"
-            />
-            <path
-              d="m16.5 16.5 4 4"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-            />
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" />
+            <path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
           </svg>
           <input
             :value="search"
@@ -86,16 +76,22 @@ defineEmits([
         </div>
       </div>
 
-      <div class="flex items-center lg:shrink-0">
+      <div class="flex items-center gap-2 lg:shrink-0">
         <button
           type="submit"
           class="h-9 shrink-0 rounded-lg bg-slate-900 px-4 text-[13px] font-medium text-white transition hover:bg-slate-800"
         >
           Tìm kiếm
         </button>
+        <button
+          v-if="hasActiveFilter"
+          type="button"
+          class="h-9 shrink-0 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-600 transition hover:bg-slate-50"
+          @click="$emit('reset')"
+        >
+          Xóa lọc
+        </button>
       </div>
     </div>
-
-   
   </form>
 </template>

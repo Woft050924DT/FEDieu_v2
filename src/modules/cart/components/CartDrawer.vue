@@ -15,6 +15,7 @@ const {
   submittingOrder,
   refreshingPrices,
   priceChangedNotice,
+  cartQuoteError,
   subtotal,
   shippingFee,
   totalAmount,
@@ -22,6 +23,7 @@ const {
   checkoutTotalAmount,
   clearBuyNow,
   clearPriceChangedNotice,
+  clearCartQuoteError,
   refreshCartPrices,
   updateQuantity,
   removeItem,
@@ -47,7 +49,10 @@ watch(isCartOpen, async (open) => {
     formError.value = ''
     createdOrder.value = null
     step.value = isBuyNowMode.value ? 'checkout' : 'cart'
-    await refreshCartPrices()
+    const res = await refreshCartPrices()
+    if (!res.ok && isBuyNowMode.value) {
+      formError.value = res.error
+    }
   } else {
     step.value = 'cart'
     createdOrder.value = null
@@ -57,7 +62,8 @@ watch(isCartOpen, async (open) => {
 })
 
 async function goToCheckout() {
-  await refreshCartPrices()
+  const res = await refreshCartPrices()
+  if (!res.ok) return
   step.value = 'checkout'
 }
 
@@ -139,9 +145,11 @@ async function handleSubmitOrder() {
         :total-amount="totalAmount"
         :refreshing-prices="refreshingPrices"
         :price-changed-notice="priceChangedNotice"
+        :quote-error="cartQuoteError"
         @update-quantity="updateQuantity"
         @remove-item="removeItem"
         @clear-notice="clearPriceChangedNotice"
+        @clear-error="clearCartQuoteError"
         @proceed="goToCheckout"
       />
 

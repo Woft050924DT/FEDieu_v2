@@ -37,7 +37,9 @@ async function handleSubmit() {
   }
 
   setAuthSession(data)
-  const redirectPath = typeof route.query.redirect === 'string' ? route.query.redirect : '/admin'
+  const rawRedirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+  const redirectPath =
+    rawRedirect.startsWith('/admin') && !rawRedirect.startsWith('//') ? rawRedirect : '/admin'
   router.replace(redirectPath)
 }
 </script>

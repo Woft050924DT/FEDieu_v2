@@ -17,7 +17,6 @@ const {
   pagination,
   loading,
   error: loadError,
-  isPreviewMode,
   fetchPromotions,
   togglePromotion,
   deletePromotion,
@@ -40,6 +39,8 @@ const appliedFilters = reactive({
 
 const feedback = ref(null)
 const deleteTarget = ref(null)
+const deleting = ref(false)
+const togglingId = ref(null)
 const promotionModal = reactive({
   open: false,
   promotionId: null,
@@ -141,8 +142,11 @@ async function handleLimitChange(nextLimit) {
 }
 
 async function handleToggle(promo) {
+  if (togglingId.value) return
   feedback.value = null
+  togglingId.value = promo.id
   const { error, message } = await togglePromotion(promo.id)
+  togglingId.value = null
   if (error) {
     feedback.value = { type: 'error', text: error }
     return
@@ -167,9 +171,11 @@ function requestDelete(promo) {
 }
 
 async function confirmDelete() {
-  if (!deleteTarget.value) return
+  if (!deleteTarget.value || deleting.value) return
+  deleting.value = true
   const name = deleteTarget.value.name
   const { error, message } = await deletePromotion(deleteTarget.value.id)
+  deleting.value = false
   deleteTarget.value = null
   if (error) {
     feedback.value = { type: 'error', text: error }
@@ -196,13 +202,6 @@ async function confirmDelete() {
       </button>
     </div>
 
-    <div
-      v-if="isPreviewMode"
-      class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-800"
-    >
-      Đang hiển thị dữ liệu xem trước giao diện quản trị (lưu cục bộ do Backend chưa có API khuyến mãi; chưa áp giá lên trang bán hàng).
-    </div>
-
     <AdminFeedbackBanner :feedback="feedback" @close="feedback = null" />
 
     <section class="rounded-xl border border-slate-200 bg-white">
@@ -226,6 +225,7 @@ async function confirmDelete() {
       <template v-else>
         <PromotionListTable
           :promotions="promotions"
+          :busy-id="togglingId"
           @edit="openEditPromotionModal"
           @toggle="handleToggle"
           @delete="requestDelete"
@@ -260,6 +260,7 @@ async function confirmDelete() {
       "
       confirm-text="Xóa chương trình"
       variant="danger"
+      :loading="deleting"
       @cancel="deleteTarget = null"
       @confirm="confirmDelete"
     />

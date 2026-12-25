@@ -9,6 +9,7 @@ const props = defineProps({
   initialData: { type: Object, default: () => ({}) },
   parentOptions: { type: Array, default: () => [] },
   error: { type: String, default: '' },
+  submitting: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['close', 'submit'])
@@ -148,16 +149,18 @@ function handleSubmit() {
       <div class="mt-6 flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
         <button
           type="button"
-          class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+          :disabled="submitting"
+          class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
           @click="$emit('close')"
         >
           Hủy
         </button>
         <button
           type="submit"
-          class="rounded-xl bg-orange-500 px-5 py-2 text-sm font-semibold text-white transition hover:bg-orange-600"
+          :disabled="submitting"
+          class="rounded-xl bg-orange-500 px-5 py-2 text-sm font-semibold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {{ mode === 'create' ? 'Tạo danh mục' : 'Lưu thay đổi' }}
+          {{ submitting ? 'Đang lưu...' : mode === 'create' ? 'Tạo danh mục' : 'Lưu thay đổi' }}
         </button>
       </div>
     </form>

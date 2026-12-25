@@ -1,7 +1,8 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { SHOP_CONFIG } from '../../../config/shopConfig.js'
 import { formatUnitPrice } from '../../../stores/catalogStore.js'
+import { MAX_ORDER_ITEM_QUANTITY } from '../../store/composables/useStoreCart.js'
 import { useStoreCatalog } from '../../store/composables/useStoreCatalog.js'
 
 const props = defineProps({ product: { type: Object, required: true } })
@@ -107,9 +108,16 @@ function selectVariant(index) {
   contactNotice.value = false
 }
 
+const maxOrderQuantity = computed(() => Math.min(MAX_ORDER_ITEM_QUANTITY, Math.max(1, currentStock.value)))
+const variantCartImage = computed(() => {
+  if (hasVariants.value && typeof activeVariantObj.value?.imageIndex === 'number') {
+    return productImages.value[activeVariantObj.value.imageIndex]?.src || productImages.value[0]?.src || ''
+  }
+  return selectedImage.value?.src || productImages.value[0]?.src || ''
+})
+
 function changeQuantity(amount) {
-  const maxQty = Math.max(1, currentStock.value)
-  quantity.value = Math.min(maxQty, Math.max(1, quantity.value + amount))
+  quantity.value = Math.min(maxOrderQuantity.value, Math.max(1, quantity.value + amount))
   addedToCart.value = false
 }
 
@@ -121,7 +129,7 @@ function addToCart() {
     variant: selectedVariant.value,
     unitPrice: currentPrice.value,
     originalPrice: originalPrice.value,
-    variantImage: selectedImage.value?.src || productImages.value[0]?.src || '',
+    variantImage: variantCartImage.value,
     maxStock: currentStock.value,
     quantity: quantity.value,
   })
@@ -140,11 +148,15 @@ function buyNow() {
     variant: selectedVariant.value,
     unitPrice: currentPrice.value,
     originalPrice: originalPrice.value,
-    variantImage: selectedImage.value?.src || productImages.value[0]?.src || '',
+    variantImage: variantCartImage.value,
     maxStock: currentStock.value,
     quantity: quantity.value,
   })
 }
+
+onBeforeUnmount(() => {
+  clearTimeout(addedTimer)
+})
 </script>
 
 <template>
@@ -276,7 +288,7 @@ function buyNow() {
             <div class="inline-flex items-center rounded-xl border border-slate-200">
               <button type="button" :disabled="isOutOfStock" class="grid size-11 place-items-center text-xl text-slate-600 hover:text-orange-600 disabled:opacity-40" aria-label="Giảm số lượng" @click="changeQuantity(-1)">−</button>
               <span class="min-w-10 text-center font-semibold" aria-live="polite">{{ quantity }}</span>
-              <button type="button" :disabled="isOutOfStock || quantity >= currentStock" class="grid size-11 place-items-center text-xl text-slate-600 hover:text-orange-600 disabled:opacity-40" aria-label="Tăng số lượng" @click="changeQuantity(1)">+</button>
+              <button type="button" :disabled="isOutOfStock || quantity >= maxOrderQuantity" class="grid size-11 place-items-center text-xl text-slate-600 hover:text-orange-600 disabled:opacity-40" aria-label="Tăng số lượng" @click="changeQuantity(1)">+</button>
             </div>
           </div>
 

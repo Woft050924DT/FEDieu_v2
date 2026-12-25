@@ -1,15 +1,42 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { formatPrice } from '../../products/data/products.js'
+import { useAdminOrders } from '../composables/useAdminOrders.js'
+
+const { fetchRevenue } = useAdminOrders()
 
 const selectedRange = ref('7d')
 const hoveredIndex = ref(null)
 const chartContainerRef = ref(null)
 const width = ref(1000)
+const loading = ref(false)
+const error = ref('')
+const growthText = ref('')
+const points = ref([])
 
 let resizeObserver = null
+let requestSeq = 0
+
+async function loadRevenue(range) {
+  const seq = ++requestSeq
+  loading.value = true
+  error.value = ''
+  hoveredIndex.value = null
+  const res = await fetchRevenue(range)
+  if (seq !== requestSeq) return
+  loading.value = false
+  if (res.error || !res.data) {
+    error.value = res.error || 'Không thể tải dữ liệu biểu đồ doanh thu.'
+    points.value = []
+    growthText.value = ''
+    return
+  }
+  points.value = Array.isArray(res.data.points) ? res.data.points : []
+  growthText.value = res.data.growth || ''
+}
 
 onMounted(() => {
+  loadRevenue(selectedRange.value)
   if (!chartContainerRef.value) return
   const updateWidth = () => {
     const nextWidth = Math.floor(chartContainerRef.value?.clientWidth || 1000)
@@ -18,6 +45,10 @@ onMounted(() => {
   updateWidth()
   resizeObserver = new ResizeObserver(updateWidth)
   resizeObserver.observe(chartContainerRef.value)
+})
+
+watch(selectedRange, (nextRange) => {
+  loadRevenue(nextRange)
 })
 
 onBeforeUnmount(() => {
@@ -30,61 +61,16 @@ const rangeTabs = [
   { key: '12m', label: '12 tháng' },
 ]
 
-// Dữ liệu doanh thu mẫu theo từng mốc thời gian (sẽ nối với orderStore / API ở Phase 4-5)
-const datasets = {
-  '7d': {
-    growth: '+14,2% so với 7 ngày trước',
-    points: [
-      { label: '08/12', revenue: 640000, orders: 2 },
-      { label: '09/12', revenue: 1120000, orders: 4 },
-      { label: '10/12', revenue: 890000, orders: 3 },
-      { label: '11/12', revenue: 1560000, orders: 5 },
-      { label: '12/12', revenue: 1350000, orders: 4 },
-      { label: '13/12', revenue: 1890000, orders: 6 },
-      { label: '14/12', revenue: 2150000, orders: 7 },
-    ],
-  },
-  '30d': {
-    growth: '+21,8% so với tháng trước',
-    points: [
-      { label: 'Tuần 1', revenue: 5400000, orders: 16 },
-      { label: 'Tuần 2', revenue: 6850000, orders: 21 },
-      { label: 'Tuần 3', revenue: 6120000, orders: 18 },
-      { label: 'Tuần 4', revenue: 8920000, orders: 27 },
-    ],
-  },
-  '12m': {
-    growth: '+32,5% so với năm trước',
-    points: [
-      { label: 'T1', revenue: 14200000, orders: 42 },
-      { label: 'T2', revenue: 16800000, orders: 49 },
-      { label: 'T3', revenue: 15500000, orders: 45 },
-      { label: 'T4', revenue: 19400000, orders: 56 },
-      { label: 'T5', revenue: 21200000, orders: 62 },
-      { label: 'T6', revenue: 18900000, orders: 55 },
-      { label: 'T7', revenue: 23600000, orders: 68 },
-      { label: 'T8', revenue: 25100000, orders: 73 },
-      { label: 'T9', revenue: 22400000, orders: 65 },
-      { label: 'T10', revenue: 27800000, orders: 81 },
-      { label: 'T11', revenue: 31200000, orders: 90 },
-      { label: 'T12', revenue: 34500000, orders: 98 },
-    ],
-  },
-}
-
-const currentDataset = computed(() => datasets[selectedRange.value])
-const points = computed(() => currentDataset.value.points)
-
 const totalRevenue = computed(() =>
-  points.value.reduce((sum, item) => sum + item.revenue, 0)
+  points.value.reduce((sum, item) => sum + item.revenue, 0),
 )
 
 const totalOrders = computed(() =>
-  points.value.reduce((sum, item) => sum + item.orders, 0)
+  points.value.reduce((sum, item) => sum + item.orders, 0),
 )
 
 const avgOrderValue = computed(() =>
-  totalOrders.value ? Math.round(totalRevenue.value / totalOrders.value) : 0
+  totalOrders.value ? Math.round(totalRevenue.value / totalOrders.value) : 0,
 )
 
 // Kích thước viewBox SVG bám theo đúng chiều rộng thật của container
@@ -147,7 +133,7 @@ const areaPath = computed(() => {
 })
 
 const hoveredPoint = computed(() =>
-  hoveredIndex.value === null ? null : chartCoords.value[hoveredIndex.value] || null
+  hoveredIndex.value === null ? null : chartCoords.value[hoveredIndex.value] || null,
 )
 
 function formatCompactAxis(value) {
@@ -165,13 +151,16 @@ function formatCompactAxis(value) {
     <!-- Header -->
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
       <div>
-        <h3 class="text-base font-semibold text-slate-900">Biểu đồ doanh thu</h3>
+        <h3 class="text-base font-semibold text-slate-900">Biểu đồ doanh thu thực nhận</h3>
         <div class="mt-2 flex flex-wrap items-baseline gap-2.5">
           <p class="text-2xl font-normal tracking-tight text-slate-900 sm:text-3xl">
             {{ formatPrice(totalRevenue) }}
           </p>
-          <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-normal text-emerald-700">
-            {{ currentDataset.growth }}
+          <span
+            v-if="growthText"
+            class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-normal text-emerald-700"
+          >
+            {{ growthText }}
           </span>
         </div>
       </div>
@@ -188,7 +177,7 @@ function formatCompactAxis(value) {
               ? 'bg-white text-slate-900 shadow-xs'
               : 'text-slate-500 hover:text-slate-900'
           "
-          @click="selectedRange = tab.key; hoveredIndex = null"
+          @click="selectedRange = tab.key"
         >
           {{ tab.label }}
         </button>
@@ -197,7 +186,37 @@ function formatCompactAxis(value) {
 
     <!-- Area Chart SVG -->
     <div ref="chartContainerRef" class="relative mt-6 w-full" @mouseleave="hoveredIndex = null">
-      <svg :viewBox="`0 0 ${width} ${height}`" :height="height" class="block w-full overflow-visible" role="img" aria-label="Biểu đồ doanh thu theo thời gian">
+      <div
+        v-if="loading"
+        class="grid h-[270px] place-items-center text-sm text-slate-400"
+      >
+        Đang tải biểu đồ doanh thu...
+      </div>
+
+      <div
+        v-else-if="error"
+        class="grid h-[270px] place-items-center text-center text-sm text-rose-600"
+      >
+        <div>
+          <p>{{ error }}</p>
+          <button
+            type="button"
+            class="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100"
+            @click="loadRevenue(selectedRange)"
+          >
+            Thử lại
+          </button>
+        </div>
+      </div>
+
+      <svg
+        v-else-if="chartCoords.length"
+        :viewBox="`0 0 ${width} ${height}`"
+        :height="height"
+        class="block w-full overflow-visible"
+        role="img"
+        aria-label="Biểu đồ doanh thu theo thời gian"
+      >
         <defs>
           <linearGradient id="revenueAreaGradient" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#f97316" stop-opacity="0.28" />
@@ -281,9 +300,9 @@ function formatCompactAxis(value) {
         </g>
       </svg>
 
-      <!-- Floating dark tooltip (Stripe style) -->
+      <!-- Floating dark tooltip -->
       <div
-        v-if="hoveredPoint"
+        v-if="hoveredPoint && !loading && !error"
         class="pointer-events-none absolute top-2 z-10 -translate-x-1/2 rounded-xl bg-slate-900 px-3.5 py-2 text-xs text-white shadow-lg transition-all"
         :style="{ left: `${Math.min(Math.max((hoveredPoint.x / width) * 100, 10), 90)}%` }"
       >
@@ -293,7 +312,7 @@ function formatCompactAxis(value) {
       </div>
     </div>
 
-    <!-- Summary Footer (Shopify micro-metrics) -->
+    <!-- Summary Footer -->
     <div class="mt-5 grid grid-cols-3 gap-4 border-t border-slate-100 pt-4 text-center">
       <div>
         <p class="text-xs text-slate-500">Tổng đơn hoàn thành</p>

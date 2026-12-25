@@ -21,6 +21,17 @@ const storeCategories = computed(() => [
 
 onMounted(fetchCategories)
 
+function handleSelectCategory(categoryId) {
+  router.push({
+    name: 'store',
+    query: categoryId && categoryId !== ALL_CATEGORY_ID ? { category: categoryId } : {},
+  })
+}
+
+function handleSearch(keyword) {
+  router.push({ name: 'store', query: keyword ? { search: keyword } : {} })
+}
+
 async function handleLogout() {
   await logoutSession()
   router.push('/')
@@ -34,11 +45,11 @@ async function handleLogout() {
       :active-category="ALL_CATEGORY_ID"
       :user="currentUser"
       :cart-count="cartCount"
-      @select-category="router.push('/')"
+      @select-category="handleSelectCategory"
       @open-login="router.push('/dang-nhap')"
       @logout="handleLogout"
       @open-cart="isCartOpen = true"
-      @search="router.push('/')"
+      @search="handleSearch"
     />
 
     <main class="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-5 py-20 text-center">

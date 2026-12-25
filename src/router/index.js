@@ -16,11 +16,13 @@ import OrderLookupPage from '../modules/store/pages/OrderLookupPage.vue'
 import PolicyPage from '../modules/store/pages/PolicyPage.vue'
 import StorePage from '../modules/store/pages/StorePage.vue'
 import {
+  clearAuthSession,
   isAdminUser,
   isAuthenticated,
   isExactAdmin,
   restoreAuthSession,
 } from '../stores/authStore.js'
+import { setUnauthorizedHandler } from '../services/apiClient.js'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -101,6 +103,14 @@ router.beforeEach(async (to) => {
 
   if (['user-login', 'user-register'].includes(to.name) && isAuthenticated.value) {
     return { name: 'store' }
+  }
+})
+
+setUnauthorizedHandler(() => {
+  clearAuthSession()
+  const current = router.currentRoute.value
+  if (current.meta?.requiresAdmin && current.name !== 'admin-login') {
+    router.replace({ name: 'admin-login', query: { redirect: current.fullPath } })
   }
 })
 

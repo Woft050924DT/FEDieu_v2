@@ -13,7 +13,7 @@ export const PROMOTION_TYPE_LABELS = {
 export const MAX_DISCOUNT_PERCENT = 50
 export const PRICE_ROUNDING = 1000
 
-// Tính giá sau giảm làm tròn LÊN tới hàng nghìn để không bao giờ giảm vượt quá 50%
+// Tính giá sau giảm làm tròn LÊN tới hàng nghìn, luôn kẹp trần 50% cho cả % và fixed, không bao giờ về 0đ
 export function calcSalePrice(basePrice, promotion) {
   const price = Math.max(0, Number(basePrice) || 0)
   if (price <= 0 || !promotion) return price
@@ -26,13 +26,14 @@ export function calcSalePrice(basePrice, promotion) {
     const clampedPercent = Math.min(MAX_DISCOUNT_PERCENT, value)
     raw = (price * (100 - clampedPercent)) / 100
   } else if (promotion.type === PROMOTION_TYPES.fixed) {
-    raw = Math.max(0, price - value)
+    const maxDiscount = Math.floor((price * MAX_DISCOUNT_PERCENT) / 100)
+    raw = price - Math.min(value, maxDiscount)
   } else {
     return price
   }
 
   const rounded = Math.ceil(raw / PRICE_ROUNDING) * PRICE_ROUNDING
-  return rounded >= price ? price : rounded
+  return rounded <= 0 || rounded >= price ? price : rounded
 }
 
 export function getMinPositivePrice(product) {

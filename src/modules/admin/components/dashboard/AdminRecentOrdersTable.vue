@@ -1,37 +1,14 @@
 <script setup>
 import { formatPrice } from '../../../products/data/products.js'
+import {
+  ORDER_STATUS_CONFIG,
+  PAYMENT_METHOD_LABELS,
+  getOrderPaymentDisplay,
+} from '../../composables/useAdminOrders.js'
 
 defineProps({
   orders: { type: Array, required: true },
 })
-
-const paymentMethodLabel = {
-  cod: 'COD',
-  bank: 'Chuyển khoản',
-}
-
-const statusConfig = {
-  pending: {
-    label: 'Chờ xác nhận',
-    className: 'bg-amber-50 text-amber-700 border-amber-200',
-  },
-  confirmed: {
-    label: 'Đã xác nhận',
-    className: 'bg-sky-50 text-sky-700 border-sky-200',
-  },
-  shipping: {
-    label: 'Đang giao',
-    className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  },
-  completed: {
-    label: 'Hoàn thành',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  },
-  cancelled: {
-    label: 'Đã hủy',
-    className: 'bg-rose-50 text-rose-700 border-rose-200',
-  },
-}
 </script>
 
 <template>
@@ -88,12 +65,9 @@ const statusConfig = {
               {{ order.itemSummary }}
             </td>
             <td class="px-5 py-3.5">
-              <p class="text-slate-800">{{ paymentMethodLabel[order.paymentMethod] }}</p>
-              <p
-                class="mt-0.5 text-xs"
-                :class="order.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-slate-400'"
-              >
-                {{ order.paymentStatus === 'paid' ? 'Đã thanh toán' : 'Chưa thu' }}
+              <p class="text-slate-800">{{ PAYMENT_METHOD_LABELS[order.paymentMethod] }}</p>
+              <p class="mt-0.5 text-xs" :class="getOrderPaymentDisplay(order).textClass">
+                {{ getOrderPaymentDisplay(order).label }}
               </p>
             </td>
             <td class="px-5 py-3.5 text-right font-normal text-slate-900">
@@ -102,9 +76,9 @@ const statusConfig = {
             <td class="px-5 py-3.5 text-right">
               <span
                 class="inline-flex rounded-full border px-2.5 py-1 text-xs font-normal"
-                :class="statusConfig[order.status]?.className"
+                :class="ORDER_STATUS_CONFIG[order.status]?.badgeClass"
               >
-                {{ statusConfig[order.status]?.label }}
+                {{ ORDER_STATUS_CONFIG[order.status]?.label }}
               </span>
             </td>
           </tr>

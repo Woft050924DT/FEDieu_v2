@@ -2,12 +2,17 @@
 import { computed, ref, watch } from 'vue'
 import OrderStatusTimeline from '../../../../components/common/OrderStatusTimeline.vue'
 import { formatCurrency } from '../../../../stores/catalogStore.js'
-import { ORDER_STATUS_CONFIG, PAYMENT_METHOD_LABELS } from '../../composables/useAdminOrders.js'
+import {
+  ORDER_STATUS_CONFIG,
+  PAYMENT_METHOD_LABELS,
+  getOrderPaymentDisplay,
+} from '../../composables/useAdminOrders.js'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
   order: { type: Object, default: null },
   error: { type: String, default: '' },
+  busy: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['close', 'update-status', 'toggle-payment', 'restore-stock'])
@@ -30,6 +35,14 @@ const statusMeta = computed(() =>
 const canCancel = computed(
   () => props.order && !['completed', 'cancelled'].includes(props.order.status),
 )
+
+const isShippingOrder = computed(() => props.order?.status === 'shipping')
+
+const canTogglePayment = computed(
+  () => props.order && !['completed', 'cancelled'].includes(props.order.status),
+)
+
+const paymentDisplay = computed(() => getOrderPaymentDisplay(props.order))
 
 const canRestoreStock = computed(
   () => props.order && props.order.status === 'cancelled' && props.order.stockRestored === false,
@@ -110,11 +123,8 @@ function advanceStatus() {
             </div>
             <div class="mt-1.5 flex items-center justify-between">
               <span class="text-slate-600">Trạng thái</span>
-              <span
-                class="font-medium"
-                :class="order.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-amber-600'"
-              >
-                {{ order.paymentStatus === 'paid' ? 'Đã thanh toán' : 'Chưa thu' }}
+              <span class="font-medium" :class="paymentDisplay.textClass">
+                {{ paymentDisplay.label }}
               </span>
             </div>
             <div class="mt-1.5 flex items-center justify-between">
@@ -122,9 +132,10 @@ function advanceStatus() {
               <span class="text-xs text-slate-700">{{ order.createdAt }}</span>
             </div>
             <button
-              v-if="order.status !== 'cancelled'"
+              v-if="canTogglePayment"
               type="button"
-              class="mt-3 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+              :disabled="busy"
+              class="mt-3 w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
               @click="$emit('toggle-payment', order)"
             >
               {{ order.paymentStatus === 'paid' ? 'Đánh dấu Chưa thu' : 'Xác nhận đã thanh toán' }}
@@ -143,11 +154,17 @@ function advanceStatus() {
               :key="`${item.productId}-${idx}`"
               class="flex items-center gap-3 px-4 py-3"
             >
-              <img
-                :src="item.image"
-                :alt="item.productName"
-                class="size-11 shrink-0 rounded-lg border border-slate-100 bg-orange-50 object-cover"
-              />
+              <div class="size-11 shrink-0 overflow-hidden rounded-lg border border-slate-100 bg-orange-50">
+                <img
+                  v-if="item.image"
+                  :src="item.image"
+                  :alt="item.productName"
+                  class="size-full object-cover"
+                />
+                <span v-else class="grid size-full place-items-center text-xs font-bold text-orange-400">
+                  SP
+                </span>
+              </div>
               <div class="min-w-0 flex-1">
                 <p class="truncate font-medium text-slate-900">{{ item.productName }}</p>
                 <p v-if="item.variantName" class="text-xs text-slate-500">
@@ -204,10 +221,11 @@ function advanceStatus() {
           </div>
           <button
             type="button"
-            class="shrink-0 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-amber-700"
+            :disabled="busy"
+            class="shrink-0 rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
             @click="$emit('restore-stock', order)"
           >
-            Xác nhận đã nhận hàng hoàn
+            {{ busy ? 'Đang xử lý...' : 'Xác nhận đã nhận hàng hoàn' }}
           </button>
         </div>
 
@@ -218,7 +236,11 @@ function advanceStatus() {
         >
           <p class="font-medium text-rose-800">Hủy đơn hàng #{{ order.code }}</p>
           <p class="mt-0.5 text-xs text-rose-600">
-            Hệ thống sẽ tự động hoàn lại số lượng tồn kho cho tất cả sản phẩm trong đơn này.
+            {{
+              isShippingOrder
+                ? 'Đơn đang giao sẽ chưa cộng tồn kho ngay. Khi nhận lại hàng hoàn về kho, bạn cần bấm "Xác nhận đã nhận hàng hoàn" để cộng kho.'
+                : 'Hệ thống sẽ tự động hoàn lại số lượng tồn kho cho tất cả sản phẩm trong đơn này.'
+            }}
           </p>
           <textarea
             v-model="cancelReason"
@@ -229,17 +251,25 @@ function advanceStatus() {
           <div class="mt-2.5 flex items-center justify-end gap-2">
             <button
               type="button"
-              class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              :disabled="busy"
+              class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
               @click="showCancelForm = false"
             >
               Đóng
             </button>
             <button
               type="button"
-              class="rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-rose-700"
+              :disabled="busy"
+              class="rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
               @click="submitCancel"
             >
-              Xác nhận hủy & hoàn tồn kho
+              {{
+                busy
+                  ? 'Đang hủy...'
+                  : isShippingOrder
+                    ? 'Xác nhận hủy đơn'
+                    : 'Xác nhận hủy & hoàn tồn kho'
+              }}
             </button>
           </div>
         </div>
@@ -271,10 +301,11 @@ function advanceStatus() {
           <button
             v-if="statusMeta?.nextStatus"
             type="button"
-            class="h-9 rounded-lg bg-slate-900 px-4 text-xs font-medium text-white transition hover:bg-slate-800"
+            :disabled="busy"
+            class="h-9 rounded-lg bg-slate-900 px-4 text-xs font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             @click="advanceStatus"
           >
-            {{ statusMeta.nextLabel }}
+            {{ busy ? 'Đang xử lý...' : statusMeta.nextLabel }}
           </button>
         </div>
       </footer>

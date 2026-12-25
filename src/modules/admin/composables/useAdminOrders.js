@@ -44,6 +44,19 @@ export const PAYMENT_METHOD_LABELS = {
   bank: 'Chuyển khoản',
 }
 
+export function getOrderPaymentDisplay(order) {
+  if (!order) return { label: '', textClass: 'text-slate-400' }
+  if (order.status === 'cancelled') {
+    if (order.paymentStatus === 'paid') {
+      return { label: 'Đã thanh toán (Cần hoàn tiền)', textClass: 'text-amber-600' }
+    }
+    return { label: 'Không thu', textClass: 'text-slate-400' }
+  }
+  return order.paymentStatus === 'paid'
+    ? { label: 'Đã thanh toán', textClass: 'text-emerald-600' }
+    : { label: 'Chưa thu', textClass: 'text-amber-600' }
+}
+
 // State dùng chung cho badge số đơn chờ xác nhận ở AdminLayout sidebar
 export const sharedPendingOrdersCount = ref(0)
 
@@ -98,6 +111,12 @@ export function useAdminOrders() {
     return { data: dashboardSummary.value, error: null }
   }
 
+  async function fetchRevenue(range = '7d') {
+    const res = await adminOrderApi.revenue(range)
+    if (res.error) return { data: null, error: res.error }
+    return { data: res.data?.data || null, error: null }
+  }
+
   async function fetchOrderDetail(id) {
     const res = await adminOrderApi.detail(id)
     if (res.error) return { data: null, error: res.error }
@@ -130,6 +149,7 @@ export function useAdminOrders() {
     dashboardSummary,
     fetchOrders,
     fetchSummary,
+    fetchRevenue,
     fetchOrderDetail,
     updateOrderStatus,
     toggleOrderPayment,

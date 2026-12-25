@@ -42,7 +42,24 @@ onMounted(async () => {
   await loadDetail()
 })
 
-watch(() => route.params.slug, loadDetail)
+watch(
+  () => route.params.slug,
+  async () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    await loadDetail()
+  },
+)
+
+function handleSelectCategory(categoryId) {
+  router.push({
+    name: 'store',
+    query: categoryId && categoryId !== ALL_CATEGORY_ID ? { category: categoryId } : {},
+  })
+}
+
+function handleSearch(keyword) {
+  router.push({ name: 'store', query: keyword ? { search: keyword } : {} })
+}
 
 async function handleLogout() {
   await logoutSession()
@@ -57,11 +74,11 @@ async function handleLogout() {
       :active-category="product?.categoryId || ALL_CATEGORY_ID"
       :user="currentUser"
       :cart-count="cartCount"
-      @select-category="router.push('/')"
+      @select-category="handleSelectCategory"
       @open-login="router.push('/dang-nhap')"
       @logout="handleLogout"
       @open-cart="isCartOpen = true"
-      @search="router.push('/')"
+      @search="handleSearch"
     />
 
     <main class="flex-1">

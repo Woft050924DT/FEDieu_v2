@@ -11,6 +11,7 @@ const {
   customerOrders,
   pagination,
   loading,
+  ordersLoading,
   error: loadError,
   fetchCustomers,
   fetchCustomerOrders,
@@ -29,12 +30,16 @@ const appliedFilters = reactive({
 const page = ref(1)
 const limit = ref(10)
 const selectedCustomer = ref(null)
+const ordersError = ref('')
 
 const hasActiveFilter = computed(() => Boolean(appliedFilters.search.trim()))
 
 async function openCustomerOrders(customer) {
   selectedCustomer.value = customer
-  await fetchCustomerOrders(customer.phone)
+  ordersError.value = ''
+  customerOrders.value = []
+  const res = await fetchCustomerOrders(customer.phone)
+  if (res.error) ordersError.value = res.error
 }
 
 async function loadCustomers() {
@@ -109,6 +114,8 @@ async function handleLimitChange(nextLimit) {
       :open="Boolean(selectedCustomer)"
       :customer="selectedCustomer"
       :orders="customerOrders"
+      :loading="ordersLoading"
+      :error="ordersError"
       @close="selectedCustomer = null"
     />
   </div>

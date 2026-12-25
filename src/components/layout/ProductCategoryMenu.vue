@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 defineProps({
   categories: { type: Array, required: true },
@@ -7,16 +7,40 @@ defineProps({
 })
 
 const emit = defineEmits(['select-category'])
+const rootRef = ref(null)
 const isOpen = ref(false)
 
 function selectCategory(categoryId) {
   emit('select-category', categoryId)
   isOpen.value = false
 }
+
+function handleClickOutside(event) {
+  if (!isOpen.value) return
+  if (rootRef.value && !rootRef.value.contains(event.target)) {
+    isOpen.value = false
+  }
+}
+
+function handleKeydown(event) {
+  if (event.key === 'Escape' && isOpen.value) {
+    isOpen.value = false
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', handleClickOutside)
+  document.addEventListener('keydown', handleKeydown)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('keydown', handleKeydown)
+})
 </script>
 
 <template>
-  <div class="relative">
+  <div ref="rootRef" class="relative">
     <button
       type="button"
       class="flex items-center gap-2 whitespace-nowrap transition hover:text-orange-600"

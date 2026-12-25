@@ -50,11 +50,17 @@ const bankTransfer = SHOP_CONFIG.bankTransfer
         v-if="isBuyNowMode && buyNowItem"
         class="flex gap-3 rounded-2xl border border-orange-100 bg-orange-50/40 p-3"
       >
-        <img
-          :src="buyNowItem.variantImage"
-          :alt="buyNowItem.productName"
-          class="size-16 shrink-0 rounded-xl bg-white object-cover"
-        />
+        <div class="size-16 shrink-0 overflow-hidden rounded-xl bg-white">
+          <img
+            v-if="buyNowItem.variantImage"
+            :src="buyNowItem.variantImage"
+            :alt="buyNowItem.productName"
+            class="size-full object-cover"
+          />
+          <span v-else class="grid size-full place-items-center text-xs font-bold text-orange-400">
+            SP
+          </span>
+        </div>
         <div class="min-w-0 flex-1">
           <p class="truncate text-sm font-bold text-slate-900">
             {{ buyNowItem.productName }}
@@ -79,6 +85,7 @@ const bankTransfer = SHOP_CONFIG.bankTransfer
         <input
           v-model="form.fullName"
           type="text"
+          maxlength="120"
           required
           placeholder="Nguyễn Văn A"
           class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500"
@@ -90,6 +97,7 @@ const bankTransfer = SHOP_CONFIG.bankTransfer
         <input
           v-model="form.phone"
           type="tel"
+          maxlength="20"
           required
           placeholder="0397491105"
           class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500"
@@ -101,6 +109,7 @@ const bankTransfer = SHOP_CONFIG.bankTransfer
         <textarea
           v-model="form.address"
           rows="2"
+          maxlength="300"
           required
           placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành"
           class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500"
@@ -148,6 +157,7 @@ const bankTransfer = SHOP_CONFIG.bankTransfer
         <input
           v-model="form.note"
           type="text"
+          maxlength="500"
           placeholder="Ví dụ: Giao giờ hành chính"
           class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500"
         />

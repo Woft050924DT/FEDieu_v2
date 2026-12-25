@@ -1,8 +1,5 @@
 <script setup>
-import {
-  LOW_STOCK_THRESHOLD,
-  formatUnitPrice,
-} from '../../../../stores/catalogStore.js'
+import { LOW_STOCK_THRESHOLD } from '../../../../stores/catalogStore.js'
 
 defineProps({
   hasVariants: { type: Boolean, required: true },

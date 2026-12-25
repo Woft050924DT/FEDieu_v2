@@ -1,9 +1,14 @@
 <script setup>
 import { formatCurrency } from '../../../../stores/catalogStore.js'
-import { ORDER_STATUS_CONFIG, PAYMENT_METHOD_LABELS } from '../../composables/useAdminOrders.js'
+import {
+  ORDER_STATUS_CONFIG,
+  PAYMENT_METHOD_LABELS,
+  getOrderPaymentDisplay,
+} from '../../composables/useAdminOrders.js'
 
 defineProps({
   orders: { type: Array, required: true },
+  busyOrderId: { type: String, default: null },
 })
 
 defineEmits(['view', 'advance-status', 'toggle-payment'])
@@ -65,17 +70,29 @@ const tableColumns = [
             <p class="text-slate-800">{{ PAYMENT_METHOD_LABELS[order.paymentMethod] }}</p>
             <button
               type="button"
-              :disabled="order.status === 'cancelled'"
-              class="mt-0.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50"
-              :class="
-                order.paymentStatus === 'paid'
-                  ? 'text-emerald-600 hover:underline'
-                  : 'text-blue-600 hover:text-blue-700 hover:underline'
+              :disabled="
+                order.status === 'cancelled' ||
+                order.status === 'completed' ||
+                busyOrderId === order.id
               "
-              :title="order.status === 'cancelled' ? 'Đơn đã hủy' : 'Bấm để cập nhật trạng thái thanh toán'"
+              class="mt-0.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60"
+              :class="
+                order.status === 'cancelled' || order.status === 'completed'
+                  ? getOrderPaymentDisplay(order).textClass
+                  : order.paymentStatus === 'paid'
+                    ? 'text-emerald-600 hover:underline'
+                    : 'text-blue-600 hover:text-blue-700 hover:underline'
+              "
+              :title="
+                order.status === 'cancelled'
+                  ? 'Đơn đã hủy'
+                  : order.status === 'completed'
+                    ? 'Đơn đã hoàn thành'
+                    : 'Bấm để cập nhật trạng thái thanh toán'
+              "
               @click="$emit('toggle-payment', order)"
             >
-              {{ order.paymentStatus === 'paid' ? 'Đã thanh toán' : 'Chưa thu' }}
+              {{ getOrderPaymentDisplay(order).label }}
             </button>
           </td>
 
@@ -120,7 +137,8 @@ const tableColumns = [
               <button
                 v-if="ORDER_STATUS_CONFIG[order.status]?.nextStatus"
                 type="button"
-                class="grid size-8 place-items-center rounded-lg border border-emerald-200 bg-emerald-50/70 text-emerald-700 transition hover:bg-emerald-100"
+                :disabled="busyOrderId === order.id"
+                class="grid size-8 place-items-center rounded-lg border border-emerald-200 bg-emerald-50/70 text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
                 :title="ORDER_STATUS_CONFIG[order.status]?.nextLabel"
                 :aria-label="ORDER_STATUS_CONFIG[order.status]?.nextLabel"
                 @click="$emit('advance-status', order)"

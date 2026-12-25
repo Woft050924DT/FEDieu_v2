@@ -149,11 +149,69 @@ export function useProductForm({ getProductId, getCategories }) {
     removeImagePrompt.value = null
   }
 
+  function validateForm() {
+    const nextErrors = {}
+    if (!String(form.name || '').trim()) {
+      nextErrors.form = 'Vui lòng nhập tên sản phẩm.'
+      return nextErrors
+    }
+    if (!form.categoryId) {
+      nextErrors.form = 'Vui lòng chọn danh mục cho sản phẩm.'
+      return nextErrors
+    }
+    if (form.status === 'active' && form.images.length === 0) {
+      nextErrors.images = 'Sản phẩm đang bán phải có ít nhất 1 hình ảnh.'
+    }
+
+    if (!form.hasVariants) {
+      const price = Number(form.price)
+      const stock = Number(form.stock)
+      if (!Number.isInteger(price) || price < 0) {
+        nextErrors.price = 'Giá bán phải là số nguyên không âm (≥ 0).'
+      }
+      if (!Number.isInteger(stock) || stock < 0) {
+        nextErrors.stock = 'Tồn kho phải là số nguyên không âm (≥ 0).'
+      }
+    } else if (form.variants.length === 0) {
+      nextErrors.variants = 'Vui lòng thêm ít nhất 1 phân loại hoặc tắt chế độ phân loại.'
+    } else {
+      const seen = new Set()
+      for (let i = 0; i < form.variants.length; i += 1) {
+        const v = form.variants[i]
+        const vName = String(v.name || '').trim()
+        const vPrice = Number(v.price)
+        const vStock = Number(v.stock)
+        if (!vName) {
+          nextErrors.variants = `Phân loại #${i + 1}: vui lòng nhập tên.`
+          break
+        }
+        const key = vName.toLowerCase()
+        if (seen.has(key)) {
+          nextErrors.variants = `Phân loại "${vName}" bị trùng tên.`
+          break
+        }
+        seen.add(key)
+        if (!Number.isInteger(vPrice) || vPrice < 0) {
+          nextErrors.variants = `Phân loại "${vName}": giá bán phải là số nguyên ≥ 0.`
+          break
+        }
+        if (!Number.isInteger(vStock) || vStock < 0) {
+          nextErrors.variants = `Phân loại "${vName}": tồn kho phải là số nguyên ≥ 0.`
+          break
+        }
+      }
+    }
+
+    return nextErrors
+  }
+
   async function submitForm() {
     if (submitting.value) return null
-    errors.value = {}
+    errors.value = validateForm()
+    if (Object.keys(errors.value).length > 0) return null
+
     const payload = {
-      name: form.name,
+      name: form.name.trim(),
       categoryId: form.categoryId,
       description: form.description,
       material: form.material,
@@ -166,6 +224,7 @@ export function useProductForm({ getProductId, getCategories }) {
       stock: Number(form.stock),
       variants: form.variants.map((v) => ({
         ...v,
+        name: String(v.name || '').trim(),
         price: Number(v.price),
         stock: Number(v.stock),
       })),

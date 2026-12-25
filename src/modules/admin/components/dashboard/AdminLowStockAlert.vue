@@ -3,6 +3,8 @@ import { LOW_STOCK_THRESHOLD } from '../../../../stores/catalogStore.js'
 
 defineProps({
   items: { type: Array, required: true },
+  totalProducts: { type: Number, default: 0 },
+  shownProducts: { type: Number, default: 0 },
 })
 </script>
 
@@ -26,11 +28,15 @@ defineProps({
             Cảnh báo tồn kho thấp (≤ {{ LOW_STOCK_THRESHOLD }} cái)
           </h3>
           <p class="text-xs text-slate-500">
-            {{
-              items.length
-                ? `Có ${items.length} mặt hàng / phân loại cần nhập thêm hàng`
-                : `Tất cả sản phẩm đang bán đều còn trên ${LOW_STOCK_THRESHOLD} cái`
-            }}
+            <template v-if="items.length">
+              Có {{ items.length }} mặt hàng / phân loại cần nhập thêm hàng
+              <span v-if="totalProducts > shownProducts">
+                (đang hiển thị {{ shownProducts }}/{{ totalProducts }} sản phẩm tồn thấp)
+              </span>
+            </template>
+            <template v-else>
+              Tất cả sản phẩm đang bán đều còn trên {{ LOW_STOCK_THRESHOLD }} cái
+            </template>
           </p>
         </div>
       </div>

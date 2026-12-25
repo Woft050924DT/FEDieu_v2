@@ -3,11 +3,7 @@ import { computed } from 'vue'
 import { buildCategoryPath } from '../../../../helpers/categoryTree.js'
 import { formatDateTimeVN } from '../../../../helpers/dateTime.js'
 import { getProductDisplayPriceSummary } from '../../../../helpers/promotionPricing.js'
-import {
-  getCategoryPath as getStoreCategoryPath,
-  getProductTotalStock,
-  isCategoryEffectivelyActive as isStoreCategoryEffectivelyActive,
-} from '../../../../stores/catalogStore.js'
+import { getProductTotalStock } from '../../../../stores/catalogStore.js'
 
 const props = defineProps({
   products: { type: Array, required: true },
@@ -19,12 +15,11 @@ defineEmits(['quick-stock', 'toggle-status', 'edit', 'delete'])
 const categoryMap = computed(() => new Map(props.categories.map((cat) => [cat.id, cat])))
 
 function resolveCategoryPath(categoryId) {
-  if (!props.categories.length) return getStoreCategoryPath(categoryId)
+  if (!props.categories.length) return ''
   return buildCategoryPath(categoryMap.value, categoryId)
 }
 
 function resolveCategoryActive(categoryId) {
-  if (!props.categories.length) return isStoreCategoryEffectivelyActive(categoryId)
   const cat = categoryMap.value.get(categoryId)
   if (!cat) return true
   if (typeof cat.effectivelyActive === 'boolean') return cat.effectivelyActive

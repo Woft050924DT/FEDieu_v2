@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AppFooter from '../../../components/layout/AppFooter.vue'
 import AppHeader from '../../../components/layout/AppHeader.vue'
 import CategoryNavigation from '../../../components/layout/CategoryNavigation.vue'
@@ -12,6 +12,7 @@ import ProductCatalogPage from '../../products/pages/ProductCatalogPage.vue'
 import { useStoreCart } from '../composables/useStoreCart.js'
 import { useStoreCatalog } from '../composables/useStoreCatalog.js'
 
+const route = useRoute()
 const router = useRouter()
 const { currentUser, logoutSession } = useAuthStore()
 const {
@@ -31,8 +32,12 @@ const storeCategories = computed(() => [
   ...flatCategories.value,
 ])
 
-const activeCategory = ref(ALL_CATEGORY_ID)
-const searchQuery = ref('')
+const activeCategory = ref(
+  typeof route.query.category === 'string' && route.query.category
+    ? route.query.category
+    : ALL_CATEGORY_ID,
+)
+const searchQuery = ref(typeof route.query.search === 'string' ? route.query.search.trim() : '')
 const sortBy = ref('newest')
 const page = ref(1)
 const limit = ref(12)
@@ -53,20 +58,46 @@ async function loadProducts() {
   page.value = pagination.value.page
 }
 
+function syncRouteQuery() {
+  const nextQuery = {}
+  if (activeCategory.value && activeCategory.value !== ALL_CATEGORY_ID) {
+    nextQuery.category = activeCategory.value
+  }
+  if (searchQuery.value) {
+    nextQuery.search = searchQuery.value
+  }
+  router.replace({ name: 'store', query: nextQuery })
+}
+
 onMounted(async () => {
   await fetchCategories()
   await loadProducts()
 })
 
+watch(
+  () => [route.query.category, route.query.search],
+  async ([nextCat, nextSearch]) => {
+    const resolvedCat = typeof nextCat === 'string' && nextCat ? nextCat : ALL_CATEGORY_ID
+    const resolvedSearch = typeof nextSearch === 'string' ? nextSearch.trim() : ''
+    if (resolvedCat === activeCategory.value && resolvedSearch === searchQuery.value) return
+    activeCategory.value = resolvedCat
+    searchQuery.value = resolvedSearch
+    page.value = 1
+    await loadProducts()
+  },
+)
+
 async function selectCategory(categoryId) {
   activeCategory.value = categoryId
   page.value = 1
+  syncRouteQuery()
   await loadProducts()
 }
 
 async function handleSearch(keyword) {
   searchQuery.value = keyword
   page.value = 1
+  syncRouteQuery()
   await loadProducts()
   document.getElementById('san-pham')?.scrollIntoView({ behavior: 'smooth' })
 }

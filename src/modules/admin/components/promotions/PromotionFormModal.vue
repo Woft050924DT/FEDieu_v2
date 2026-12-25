@@ -18,7 +18,6 @@ const {
   flatCategories,
   loading,
   submitting,
-  isPreviewMode,
   isEditMode,
   loadError,
   formError,
@@ -103,13 +102,6 @@ async function handleSubmit() {
         </div>
 
         <div v-else class="space-y-4">
-          <div
-            v-if="isPreviewMode"
-            class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-800"
-          >
-            Chế độ xem trước giao diện quản trị (lưu tạm cục bộ trên trình duyệt; không áp giá lên trang bán hàng khi Backend chưa hỗ trợ).
-          </div>
-
           <div
             v-if="formError"
             class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700"

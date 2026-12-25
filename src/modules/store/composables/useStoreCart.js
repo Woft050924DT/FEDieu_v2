@@ -5,6 +5,8 @@ import { storeApi } from '../api/storeApi.js'
 const CART_STORAGE_KEY = 'dieu_cart_items_v2'
 const FREE_SHIPPING_THRESHOLD = SHOP_CONFIG.shipping.freeThreshold
 const DEFAULT_SHIPPING_FEE = SHOP_CONFIG.shipping.defaultFee
+export const MAX_ORDER_ITEM_QUANTITY = 100
+export const MAX_ORDER_ITEMS = 50
 
 function loadCart() {
   try {
@@ -15,11 +17,24 @@ function loadCart() {
   }
 }
 
+function persistCart(items) {
+  try {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items))
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn localStorage hoặc vượt dung lượng
+  }
+}
+
 function createIdempotencyKey() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
   }
   return `ord-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+}
+
+function resolveQuantityCap(maxStock) {
+  const safeStock = Math.max(0, Number(maxStock) || 0)
+  return Math.min(safeStock, MAX_ORDER_ITEM_QUANTITY)
 }
 
 const cartItems = ref(loadCart())
@@ -28,16 +43,19 @@ const isCartOpen = ref(false)
 const submittingOrder = ref(false)
 const refreshingPrices = ref(false)
 const priceChangedNotice = ref('')
+const cartQuoteError = ref('')
 const checkoutIdempotencyKey = ref('')
+const checkoutFormFingerprint = ref('')
 
 function resetCheckoutKey() {
   checkoutIdempotencyKey.value = ''
+  checkoutFormFingerprint.value = ''
 }
 
 watch(
   cartItems,
   (items) => {
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items))
+    persistCart(items)
     resetCheckoutKey()
   },
   { deep: true },
@@ -47,6 +65,7 @@ watch(isCartOpen, (open) => {
   if (!open) {
     buyNowItem.value = null
     priceChangedNotice.value = ''
+    cartQuoteError.value = ''
     resetCheckoutKey()
   }
 })
@@ -58,13 +77,15 @@ function buildCartItem({
   unitPrice,
   originalPrice,
   variantImage = '',
-  maxStock = 99,
+  maxStock = 0,
   quantity = 1,
 }) {
   const resolvedPrice = typeof unitPrice === 'number' ? unitPrice : product.price
-  if (resolvedPrice <= 0) return null
+  const safeStock = Math.max(0, Number(maxStock) || 0)
+  if (resolvedPrice <= 0 || safeStock <= 0) return null
   const resolvedOriginal =
     typeof originalPrice === 'number' && originalPrice > 0 ? originalPrice : resolvedPrice
+  const cap = resolveQuantityCap(safeStock)
 
   return {
     key: `${product.id}::${variantId || variant}`,
@@ -76,8 +97,8 @@ function buildCartItem({
     unitPrice: resolvedPrice,
     originalPrice: resolvedOriginal,
     variantImage: variantImage || product.images?.[0]?.src || '',
-    maxStock,
-    quantity: Math.min(maxStock, Math.max(1, quantity)),
+    maxStock: safeStock,
+    quantity: Math.min(cap, Math.max(1, Number(quantity) || 1)),
   }
 }
 
@@ -116,11 +137,16 @@ export function useStoreCart() {
 
     const existing = cartItems.value.find((item) => item.key === built.key)
     if (existing) {
-      existing.quantity = Math.min(built.maxStock, existing.quantity + built.quantity)
+      const cap = resolveQuantityCap(built.maxStock)
+      existing.quantity = Math.min(cap, existing.quantity + built.quantity)
       existing.unitPrice = built.unitPrice
       existing.originalPrice = built.originalPrice
       existing.maxStock = built.maxStock
     } else {
+      if (cartItems.value.length >= MAX_ORDER_ITEMS) {
+        cartQuoteError.value = `Giỏ hàng tối đa ${MAX_ORDER_ITEMS} dòng sản phẩm.`
+        return
+      }
       cartItems.value.push(built)
     }
   }
@@ -130,6 +156,7 @@ export function useStoreCart() {
     if (!built) return
 
     resetCheckoutKey()
+    cartQuoteError.value = ''
     buyNowItem.value = built
     isCartOpen.value = true
   }
@@ -144,99 +171,108 @@ export function useStoreCart() {
       return
     }
     const item = cartItems.value.find((entry) => entry.key === key)
-    if (item) {
-      item.quantity = Math.min(item.maxStock || 99, nextQuantity)
-    }
+    if (!item) return
+    const cap = resolveQuantityCap(item.maxStock)
+    if (cap <= 0) return
+    item.quantity = Math.min(cap, Math.max(1, nextQuantity))
   }
 
   function removeItem(key) {
     cartItems.value = cartItems.value.filter((item) => item.key !== key)
+    cartQuoteError.value = ''
   }
 
   function clearCart() {
     cartItems.value = []
+    cartQuoteError.value = ''
   }
 
   function clearPriceChangedNotice() {
     priceChangedNotice.value = ''
   }
 
-  // Làm mới giá hiện tại cho giỏ hàng / mua ngay để phát hiện khi chương trình giảm giá bắt đầu hoặc kết thúc
+  function clearCartQuoteError() {
+    cartQuoteError.value = ''
+  }
+
+  // Làm mới giá và tồn kho từ BE để phát hiện kịp thời khi CT giảm giá hoặc tồn kho thay đổi
   async function refreshCartPrices() {
     const targets = buyNowItem.value ? [buyNowItem.value] : cartItems.value
-    if (!targets.length) return { changed: false }
+    cartQuoteError.value = ''
+    if (!targets.length) return { ok: true, changed: false, error: null }
 
     refreshingPrices.value = true
-    let anyChanged = false
+    let priceChanged = false
+    let qtyAdjusted = false
 
     const res = await storeApi.quoteProducts(
       targets.map((item) => ({
         productId: item.productId,
         variantId: item.variantId || null,
-        quantity: item.quantity,
+        quantity: Math.min(MAX_ORDER_ITEM_QUANTITY, Math.max(1, Number(item.quantity) || 1)),
       })),
     )
 
-    if (!res.error && Array.isArray(res.data?.data?.items)) {
-      const quoteMap = new Map(
-        res.data.data.items.map((q) => [`${q.productId}::${q.variantId || ''}`, q]),
-      )
-      for (const item of targets) {
-        const quoted = quoteMap.get(`${item.productId}::${item.variantId || ''}`)
-        if (!quoted) continue
-        const nextPrice = Number(quoted.price) || item.unitPrice
-        const nextOriginal = Number(quoted.originalPrice ?? nextPrice) || nextPrice
-        if (nextPrice !== item.unitPrice) anyChanged = true
-        item.unitPrice = nextPrice
-        item.originalPrice = nextOriginal
-      }
-    } else if (res.status === 404) {
-      // Khi BE chưa có POST /products/quote, đối chiếu lại trực tiếp theo giá thật từ BE
-      const slugCache = new Map()
-      for (const item of targets) {
-        if (!item.productSlug) continue
-        let product = slugCache.get(item.productSlug)
-        if (product === undefined) {
-          const detailRes = await storeApi.getProductDetail(item.productSlug)
-          product = detailRes.data?.data?.product || null
-          slugCache.set(item.productSlug, product)
-        }
-        if (!product) continue
+    refreshingPrices.value = false
 
-        let orig = 0
-        let sale = 0
-        if (product.variants?.length) {
-          const variant = product.variants.find(
-            (v) => (item.variantId && v.id === item.variantId) || v.name === item.variant,
+    if (res.error) {
+      cartQuoteError.value = res.error
+      return { ok: false, changed: false, error: res.error }
+    }
+
+    if (!Array.isArray(res.data?.data?.items)) {
+      cartQuoteError.value = 'Không thể cập nhật giá giỏ hàng. Vui lòng thử lại.'
+      return { ok: false, changed: false, error: cartQuoteError.value }
+    }
+
+    const quoteMap = new Map(
+      res.data.data.items.map((q) => [`${q.productId}::${q.variantId || ''}`, q]),
+    )
+    const outOfStockNames = []
+
+    for (const item of targets) {
+      const quoted = quoteMap.get(`${item.productId}::${item.variantId || ''}`)
+      if (!quoted) continue
+
+      const nextPrice = Number(quoted.price) || item.unitPrice
+      const nextOriginal = Number(quoted.originalPrice ?? nextPrice) || nextPrice
+      if (nextPrice !== item.unitPrice) priceChanged = true
+      item.unitPrice = nextPrice
+      item.originalPrice = nextOriginal
+
+      if (typeof quoted.stock === 'number') {
+        item.maxStock = Math.max(0, quoted.stock)
+        if (item.maxStock === 0) {
+          outOfStockNames.push(
+            item.variant ? `${item.productName} (${item.variant})` : item.productName,
           )
-          if (!variant) continue
-          orig = Math.max(0, Number(variant.originalPrice ?? variant.price) || 0)
-          sale =
-            typeof variant.salePrice === 'number' && variant.salePrice > 0 && variant.salePrice < orig
-              ? variant.salePrice
-              : orig
         } else {
-          orig = Math.max(0, Number(product.originalPrice ?? product.price) || 0)
-          sale =
-            typeof product.salePrice === 'number' && product.salePrice > 0 && product.salePrice < orig
-              ? product.salePrice
-              : orig
-        }
-
-        if (sale > 0) {
-          if (sale !== item.unitPrice) anyChanged = true
-          item.unitPrice = sale
-          item.originalPrice = orig
+          const cap = resolveQuantityCap(item.maxStock)
+          if (item.quantity > cap) {
+            item.quantity = cap
+            qtyAdjusted = true
+          }
         }
       }
     }
 
-    refreshingPrices.value = false
-    if (anyChanged) {
+    if (outOfStockNames.length) {
+      cartQuoteError.value = `Sản phẩm đã hết hàng: ${outOfStockNames.join(', ')}. Vui lòng xóa khỏi giỏ trước khi đặt.`
+      return { ok: false, changed: priceChanged || qtyAdjusted, error: cartQuoteError.value }
+    }
+
+    if (priceChanged && qtyAdjusted) {
+      priceChangedNotice.value =
+        'Giá và số lượng tồn kho một số sản phẩm vừa được cập nhật theo thông tin mới nhất.'
+    } else if (priceChanged) {
       priceChangedNotice.value =
         'Giá một số sản phẩm đã thay đổi và vừa được cập nhật theo giá mới nhất.'
+    } else if (qtyAdjusted) {
+      priceChangedNotice.value =
+        'Số lượng một số sản phẩm đã được điều chỉnh theo tồn kho thực tế hiện còn.'
     }
-    return { changed: anyChanged }
+
+    return { ok: true, changed: priceChanged || qtyAdjusted, error: null }
   }
 
   async function submitOrder(form) {
@@ -244,8 +280,10 @@ export function useStoreCart() {
       return { data: null, error: 'Chưa có sản phẩm nào để đặt hàng.' }
     }
 
-    if (!checkoutIdempotencyKey.value) {
+    const fingerprint = `${form.phone.trim()}|${form.address.trim()}|${form.paymentMethod}`
+    if (!checkoutIdempotencyKey.value || checkoutFormFingerprint.value !== fingerprint) {
       checkoutIdempotencyKey.value = createIdempotencyKey()
+      checkoutFormFingerprint.value = fingerprint
     }
     const idempotencyKey = checkoutIdempotencyKey.value
 
@@ -297,6 +335,7 @@ export function useStoreCart() {
     submittingOrder,
     refreshingPrices,
     priceChangedNotice,
+    cartQuoteError,
     cartCount,
     subtotal,
     shippingFee,
@@ -311,6 +350,7 @@ export function useStoreCart() {
     removeItem,
     clearCart,
     clearPriceChangedNotice,
+    clearCartQuoteError,
     refreshCartPrices,
     submitOrder,
   }

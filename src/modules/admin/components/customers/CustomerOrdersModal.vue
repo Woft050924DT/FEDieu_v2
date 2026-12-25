@@ -6,6 +6,8 @@ defineProps({
   open: { type: Boolean, default: false },
   customer: { type: Object, default: null },
   orders: { type: Array, default: () => [] },
+  loading: { type: Boolean, default: false },
+  error: { type: String, default: '' },
 })
 
 defineEmits(['close'])
@@ -56,7 +58,13 @@ defineEmits(['close'])
         </div>
 
         <div class="overflow-hidden rounded-xl border border-slate-200">
-          <table class="w-full text-left text-sm">
+          <div v-if="loading" class="px-4 py-8 text-center text-sm text-slate-400">
+            Đang tải lịch sử đơn hàng...
+          </div>
+          <div v-else-if="error" class="px-4 py-8 text-center text-sm text-rose-600">
+            {{ error }}
+          </div>
+          <table v-else class="w-full text-left text-sm">
             <thead class="border-b border-slate-100 bg-slate-50/70 text-xs text-slate-500">
               <tr>
                 <th class="px-4 py-2.5 font-medium">Mã đơn</th>
@@ -90,6 +98,11 @@ defineEmits(['close'])
                   >
                     {{ ORDER_STATUS_CONFIG[order.status]?.label }}
                   </span>
+                </td>
+              </tr>
+              <tr v-if="!orders.length">
+                <td colspan="4" class="px-4 py-8 text-center text-xs text-slate-400">
+                  Khách hàng chưa có đơn hàng nào.
                 </td>
               </tr>
             </tbody>

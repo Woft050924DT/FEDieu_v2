@@ -1,6 +1,7 @@
 <script setup>
 import { SHOP_CONFIG } from '../../../config/shopConfig.js'
 import { formatPrice } from '../../products/data/products.js'
+import { MAX_ORDER_ITEM_QUANTITY } from '../../store/composables/useStoreCart.js'
 
 defineProps({
   items: { type: Array, required: true },
@@ -9,13 +10,34 @@ defineProps({
   totalAmount: { type: Number, required: true },
   refreshingPrices: { type: Boolean, default: false },
   priceChangedNotice: { type: String, default: '' },
+  quoteError: { type: String, default: '' },
 })
 
-defineEmits(['update-quantity', 'remove-item', 'clear-notice', 'proceed'])
+defineEmits(['update-quantity', 'remove-item', 'clear-notice', 'clear-error', 'proceed'])
+
+function itemQtyCap(item) {
+  return Math.min(Math.max(0, Number(item.maxStock) || 0), MAX_ORDER_ITEM_QUANTITY)
+}
 </script>
 
 <template>
   <div class="flex flex-1 flex-col overflow-hidden">
+    <div
+      v-if="quoteError"
+      class="mx-6 mt-4 flex items-start justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700"
+      role="alert"
+    >
+      <p>{{ quoteError }}</p>
+      <button
+        type="button"
+        class="shrink-0 opacity-70 hover:opacity-100"
+        aria-label="Đóng lỗi"
+        @click="$emit('clear-error')"
+      >
+        ✕
+      </button>
+    </div>
+
     <div
       v-if="priceChangedNotice"
       class="mx-6 mt-4 flex items-start justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800"
@@ -38,11 +60,17 @@ defineEmits(['update-quantity', 'remove-item', 'clear-notice', 'proceed'])
         :key="item.key"
         class="flex gap-4 rounded-2xl border border-slate-100 p-3"
       >
-        <img
-          :src="item.variantImage"
-          :alt="item.productName"
-          class="size-20 shrink-0 rounded-xl bg-orange-50 object-cover"
-        />
+        <div class="size-20 shrink-0 overflow-hidden rounded-xl bg-orange-50">
+          <img
+            v-if="item.variantImage"
+            :src="item.variantImage"
+            :alt="item.productName"
+            class="size-full object-cover"
+          />
+          <span v-else class="grid size-full place-items-center text-sm font-bold text-orange-400">
+            SP
+          </span>
+        </div>
         <div class="flex min-w-0 flex-1 flex-col justify-between">
           <div>
             <h3 class="truncate font-bold text-slate-900">
@@ -62,6 +90,9 @@ defineEmits(['update-quantity', 'remove-item', 'clear-notice', 'proceed'])
                 {{ formatPrice(item.originalPrice) }}
               </span>
             </div>
+            <p v-if="itemQtyCap(item) <= 0" class="mt-1 text-xs font-semibold text-rose-600">
+              Sản phẩm hiện đã hết hàng
+            </p>
           </div>
 
           <div class="mt-2 flex items-center justify-between">
@@ -79,7 +110,7 @@ defineEmits(['update-quantity', 'remove-item', 'clear-notice', 'proceed'])
               </span>
               <button
                 type="button"
-                :disabled="item.quantity >= (item.maxStock || 99)"
+                :disabled="item.quantity >= itemQtyCap(item)"
                 class="px-2.5 py-1 text-sm hover:text-orange-600 disabled:opacity-40"
                 aria-label="Tăng"
                 @click="$emit('update-quantity', item.key, item.quantity + 1)"

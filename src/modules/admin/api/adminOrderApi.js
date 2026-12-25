@@ -14,6 +14,7 @@ function buildQuery(params = {}) {
 export const adminOrderApi = {
   list: (params) => apiClient.get(`/admin/orders${buildQuery(params)}`),
   summary: () => apiClient.get('/admin/orders/summary'),
+  revenue: (range = '7d') => apiClient.get(`/admin/orders/revenue${buildQuery({ range })}`),
   detail: (id) => apiClient.get(`/admin/orders/${id}`),
   create: (payload) => apiClient.post('/admin/orders', payload),
   updateStatus: (id, payload) => apiClient.patch(`/admin/orders/${id}/status`, payload),

@@ -1,11 +1,12 @@
 import { computed, ref } from 'vue'
 import { authApi } from '../modules/auth/api/authApi.js'
-import { setAccessToken } from '../services/apiClient.js'
+import { setAccessToken, setTokenRefresher } from '../services/apiClient.js'
 
 const ADMIN_ROLES = ['admin', 'staff']
 
 const currentUser = ref(null)
 const isInitialized = ref(false)
+let refreshPromise = null
 
 export const isAuthenticated = computed(() => Boolean(currentUser.value))
 export const isAdminUser = computed(() => ADMIN_ROLES.includes(currentUser.value?.role))
@@ -22,16 +23,31 @@ export function clearAuthSession() {
   currentUser.value = null
 }
 
-export async function restoreAuthSession() {
-  if (isInitialized.value) return currentUser.value
+// Chống gọi đồng thời nhiều request /auth/refresh (tránh xoay trùng refresh token)
+export async function refreshAuthSession() {
+  if (refreshPromise) return refreshPromise
 
-  const { data } = await authApi.refresh()
-  if (data?.accessToken && data?.user) {
-    setAuthSession(data)
-  } else {
+  refreshPromise = (async () => {
+    const { data } = await authApi.refresh()
+    if (data?.accessToken && data?.user) {
+      setAuthSession(data)
+      return true
+    }
     clearAuthSession()
     isInitialized.value = true
-  }
+    return false
+  })().finally(() => {
+    refreshPromise = null
+  })
+
+  return refreshPromise
+}
+
+setTokenRefresher(refreshAuthSession)
+
+export async function restoreAuthSession() {
+  if (isInitialized.value) return currentUser.value
+  await refreshAuthSession()
   return currentUser.value
 }
 
@@ -48,6 +64,7 @@ export function useAuthStore() {
     isExactAdmin,
     setAuthSession,
     clearAuthSession,
+    refreshAuthSession,
     restoreAuthSession,
     logoutSession,
   }

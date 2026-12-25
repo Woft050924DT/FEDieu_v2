@@ -10,8 +10,7 @@ defineEmits([
   'update:search',
   'update:status',
   'search-submit',
-  'expand-all',
-  'collapse-all',
+  'reset',
 ])
 </script>
 
@@ -52,18 +51,22 @@ defineEmits([
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5 lg:shrink-0">
+      <div class="flex flex-wrap items-center gap-2 lg:shrink-0">
         <button
           type="submit"
           class="h-9 shrink-0 rounded-lg bg-slate-900 px-4 text-[13px] font-medium text-white transition hover:bg-slate-800"
         >
           Tìm kiếm
         </button>
-
-        <div class="hidden h-5 w-px bg-slate-200 lg:block"></div>
+        <button
+          v-if="hasActiveFilter"
+          type="button"
+          class="h-9 shrink-0 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-600 transition hover:bg-slate-50"
+          @click="$emit('reset')"
+        >
+          Xóa lọc
+        </button>
       </div>
     </div>
-
-    
   </form>
 </template>

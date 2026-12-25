@@ -11,7 +11,6 @@ import {
   buildPromotionProductPreview,
   getPromotionStatus,
 } from '../../../helpers/promotionPricing.js'
-import { useCatalogStore } from '../../../stores/catalogStore.js'
 import { adminProductApi } from '../api/adminProductApi.js'
 import { useAdminCategories } from './useAdminCategories.js'
 import { useAdminPromotions } from './useAdminPromotions.js'
@@ -21,7 +20,6 @@ export function usePromotionForm({ getPromotionId }) {
   const {
     loading,
     submitting,
-    isPreviewMode,
     fetchPromotionDetail,
     createPromotion,
     updatePromotion,
@@ -72,16 +70,23 @@ export function usePromotionForm({ getPromotionId }) {
   })
 
   const selectedProductPreviews = computed(() =>
-    form.productIds
-      .map((id) => productMap.value.get(id))
-      .filter(Boolean)
-      .map((product) =>
-        buildPromotionProductPreview(
-          product,
-          promotionDraftForCheck.value,
-          otherPromotions.value,
-        ),
-      ),
+    form.productIds.map((id) => {
+      const product = productMap.value.get(id)
+      if (!product) {
+        return {
+          product: { id, name: `Sản phẩm đã bị xóa (#${id.slice(-6)})`, images: [], variants: [] },
+          originalLabel: '—',
+          saleLabel: '—',
+          valid: false,
+          reason: 'Sản phẩm không còn tồn tại trong hệ thống, vui lòng gỡ khỏi danh sách',
+        }
+      }
+      return buildPromotionProductPreview(
+        product,
+        promotionDraftForCheck.value,
+        otherPromotions.value,
+      )
+    }),
   )
 
   const invalidSelectedCount = computed(
@@ -89,13 +94,13 @@ export function usePromotionForm({ getPromotionId }) {
   )
 
   async function loadCatalogProducts() {
-    const { data } = await fetchAllPages(adminProductApi.list, { limit: 100 })
-    if (Array.isArray(data)) {
-      allProducts.value = data
-      return
+    const res = await fetchAllPages(adminProductApi.list, { limit: 100 })
+    if (res.error || !Array.isArray(res.data)) {
+      allProducts.value = []
+      return res.error || 'Không thể tải danh sách sản phẩm từ máy chủ.'
     }
-    const { products } = useCatalogStore()
-    allProducts.value = products.value
+    allProducts.value = res.data
+    return null
   }
 
   function applyDefaultSchedule() {
@@ -120,12 +125,16 @@ export function usePromotionForm({ getPromotionId }) {
     existingPromotion.value = null
     pickerOpen.value = false
 
-    const [, , conflictList] = await Promise.all([
+    const [, productsErr, conflictList] = await Promise.all([
       !flatCategories.value.length ? fetchCategories() : Promise.resolve(),
       loadCatalogProducts(),
       fetchAllPromotionsForConflictCheck(),
     ])
     if (seq !== requestSeq) return
+    if (productsErr) {
+      loadError.value = productsErr
+      return
+    }
     allPromotions.value = conflictList
 
     const promotionId = getPromotionId()
@@ -193,6 +202,10 @@ export function usePromotionForm({ getPromotionId }) {
     }
 
     const value = Number(form.value)
+    if (!Number.isInteger(value)) {
+      formError.value = 'Mức giảm giá phải là số nguyên hợp lệ.'
+      return null
+    }
     if (form.type === PROMOTION_TYPES.percent && (value < 1 || value > MAX_DISCOUNT_PERCENT)) {
       formError.value = `Mức giảm theo phần trăm phải từ 1% đến ${MAX_DISCOUNT_PERCENT}%.`
       return null
@@ -224,8 +237,8 @@ export function usePromotionForm({ getPromotionId }) {
 
     const promotionId = getPromotionId()
     const result = promotionId
-      ? await updatePromotion(promotionId, payload, allProducts.value)
-      : await createPromotion(payload, allProducts.value)
+      ? await updatePromotion(promotionId, payload)
+      : await createPromotion(payload)
 
     if (result.error) {
       formError.value = result.error
@@ -244,7 +257,6 @@ export function usePromotionForm({ getPromotionId }) {
     flatCategories,
     loading,
     submitting,
-    isPreviewMode,
     isEditMode,
     loadError,
     formError,

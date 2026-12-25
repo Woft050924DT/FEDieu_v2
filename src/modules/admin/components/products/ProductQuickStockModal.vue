@@ -5,6 +5,7 @@ const props = defineProps({
   open: { type: Boolean, default: false },
   product: { type: Object, default: null },
   error: { type: String, default: '' },
+  submitting: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['close', 'submit'])
@@ -95,16 +96,18 @@ function handleSubmit() {
       <div class="mt-6 flex justify-end gap-2.5">
         <button
           type="button"
-          class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+          :disabled="submitting"
+          class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
           @click="$emit('close')"
         >
           Hủy
         </button>
         <button
           type="submit"
-          class="rounded-xl bg-orange-500 px-5 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+          :disabled="submitting"
+          class="rounded-xl bg-orange-500 px-5 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Lưu tồn kho
+          {{ submitting ? 'Đang lưu...' : 'Lưu tồn kho' }}
         </button>
       </div>
     </form>

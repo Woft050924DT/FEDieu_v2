@@ -53,6 +53,7 @@ const limit = ref(10)
 const feedback = ref(null)
 const selectedOrder = ref(null)
 const modalError = ref('')
+const busyOrderId = ref(null)
 
 const hasActiveFilter = computed(
   () =>
@@ -140,9 +141,12 @@ function openDetail(order) {
 }
 
 async function handleAdvanceStatus(order) {
+  if (busyOrderId.value) return
   const nextStatus = ORDER_STATUS_CONFIG[order.status]?.nextStatus
   if (!nextStatus) return
+  busyOrderId.value = order.id
   const { error, message } = await updateOrderStatus(order.id, nextStatus)
+  busyOrderId.value = null
   if (error) {
     feedback.value = { type: 'error', text: error }
     return
@@ -153,8 +157,11 @@ async function handleAdvanceStatus(order) {
 }
 
 async function handleModalStatusUpdate({ orderId, nextStatus, note }) {
+  if (busyOrderId.value) return
   modalError.value = ''
+  busyOrderId.value = orderId
   const { data, error, message } = await updateOrderStatus(orderId, nextStatus, note)
+  busyOrderId.value = null
   if (error) {
     modalError.value = error
     return
@@ -166,8 +173,11 @@ async function handleModalStatusUpdate({ orderId, nextStatus, note }) {
 }
 
 async function handleRestoreStock(order) {
+  if (busyOrderId.value) return
   modalError.value = ''
+  busyOrderId.value = order.id
   const { data, error, message } = await restoreOrderStock(order.id)
+  busyOrderId.value = null
   if (error) {
     modalError.value = error
     return
@@ -178,8 +188,11 @@ async function handleRestoreStock(order) {
 }
 
 async function handleTogglePayment(order) {
+  if (busyOrderId.value) return
   modalError.value = ''
+  busyOrderId.value = order.id
   const { data, error, message } = await toggleOrderPayment(order.id)
+  busyOrderId.value = null
   if (error) {
     if (selectedOrder.value?.id === order.id) modalError.value = error
     else feedback.value = { type: 'error', text: error }
@@ -189,6 +202,7 @@ async function handleTogglePayment(order) {
     selectedOrder.value = data
   }
   await loadOrders()
+  fetchSummary()
   feedback.value = { type: 'success', text: message }
 }
 </script>
@@ -219,6 +233,7 @@ async function handleTogglePayment(order) {
       <template v-else>
         <OrderListTable
           :orders="orders"
+          :busy-order-id="busyOrderId"
           @view="openDetail"
           @advance-status="handleAdvanceStatus"
           @toggle-payment="handleTogglePayment"
@@ -240,6 +255,7 @@ async function handleTogglePayment(order) {
       :open="Boolean(selectedOrder)"
       :order="selectedOrder"
       :error="modalError"
+      :busy="Boolean(busyOrderId)"
       @close="selectedOrder = null"
       @update-status="handleModalStatusUpdate"
       @toggle-payment="handleTogglePayment"

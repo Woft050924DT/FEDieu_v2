@@ -10,6 +10,7 @@ import { formatCurrency } from '../../../../stores/catalogStore.js'
 
 const props = defineProps({
   promotions: { type: Array, required: true },
+  busyId: { type: String, default: null },
 })
 
 defineEmits(['edit', 'toggle', 'delete'])
@@ -27,9 +28,11 @@ const tableColumns = [
 const promotionRows = computed(() =>
   props.promotions.map((promo) => {
     const statusKey = getPromotionStatus(promo)
+    const isExpired = new Date(promo.endAt).getTime() <= Date.now()
     return {
       promo,
       statusMeta: { key: statusKey, ...PROMOTION_STATUS_CONFIG[statusKey] },
+      canToggle: statusKey !== 'ended' && !isExpired,
       valueLabel: formatPromotionValue(promo),
       startLabel: formatDateTimeVN(promo.startAt),
       endLabel: formatDateTimeVN(promo.endAt),
@@ -101,9 +104,10 @@ const promotionRows = computed(() =>
                 {{ row.statusMeta.label }}
               </span>
               <button
-                v-if="row.statusMeta.key !== 'ended'"
+                v-if="row.canToggle"
                 type="button"
-                class="text-[11px] font-medium text-slate-500 underline-offset-2 transition hover:text-slate-900 hover:underline"
+                :disabled="busyId === row.promo.id"
+                class="text-[11px] font-medium text-slate-500 underline-offset-2 transition hover:text-slate-900 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
                 @click="$emit('toggle', row.promo)"
               >
                 {{ row.promo.isActive ? 'Tắt chương trình' : 'Bật lại' }}

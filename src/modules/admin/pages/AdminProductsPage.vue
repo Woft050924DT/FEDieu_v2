@@ -54,8 +54,11 @@ const appliedFilters = reactive({
 
 const feedback = ref(null)
 const deleteTarget = ref(null)
+const deleting = ref(false)
+const togglingId = ref(null)
 const stockModalProduct = ref(null)
 const stockModalError = ref('')
+const stockSaving = ref(false)
 const productModal = reactive({
   open: false,
   productId: null,
@@ -179,7 +182,10 @@ async function applyFilters() {
 }
 
 async function handleToggleStatus(product) {
+  if (togglingId.value) return
+  togglingId.value = product.id
   const { error, message } = await toggleProductStatus(product.id)
+  togglingId.value = null
   if (error) {
     feedback.value = { type: 'error', text: error }
     return
@@ -201,11 +207,13 @@ function openQuickStock(product) {
 }
 
 async function submitQuickStock(payload) {
-  if (!stockModalProduct.value) return
+  if (!stockModalProduct.value || stockSaving.value) return
   stockModalError.value = ''
+  stockSaving.value = true
   const target = stockModalProduct.value
   const hasVariants = Boolean(target.variants?.length)
   const { error, message } = await updateProductStockQuick(target.id, payload, hasVariants)
+  stockSaving.value = false
   if (error) {
     stockModalError.value = error
     return
@@ -231,9 +239,11 @@ function requestDelete(product) {
 }
 
 async function confirmDelete() {
-  if (!deleteTarget.value) return
+  if (!deleteTarget.value || deleting.value) return
+  deleting.value = true
   const name = deleteTarget.value.name
   const { error, message } = await deleteProduct(deleteTarget.value.id)
+  deleting.value = false
   deleteTarget.value = null
   if (error) {
     feedback.value = { type: 'error', text: error }
@@ -325,6 +335,7 @@ async function resetFilters() {
       :open="Boolean(stockModalProduct)"
       :product="stockModalProduct"
       :error="stockModalError"
+      :submitting="stockSaving"
       @close="stockModalProduct = null"
       @submit="submitQuickStock"
     />
@@ -339,6 +350,7 @@ async function resetFilters() {
       "
       confirm-text="Xóa sản phẩm"
       variant="danger"
+      :loading="deleting"
       @cancel="deleteTarget = null"
       @confirm="confirmDelete"
     />
