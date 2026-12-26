@@ -216,10 +216,9 @@ async function handleLogout() {
               <p class="text-xs text-slate-400">Đặt lúc {{ lookedUpOrder.createdAt }}</p>
             </div>
             <span
-              class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
+              class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold"
               :class="ORDER_STATUS_CONFIG[lookedUpOrder.status]?.badgeClass"
             >
-              <span class="size-1.5 rounded-full" :class="ORDER_STATUS_CONFIG[lookedUpOrder.status]?.dotClass"></span>
               {{ ORDER_STATUS_CONFIG[lookedUpOrder.status]?.label }}
             </span>
           </div>

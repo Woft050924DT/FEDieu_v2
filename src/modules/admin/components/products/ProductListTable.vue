@@ -45,12 +45,12 @@ const productRows = computed(() =>
 )
 
 const tableColumns = [
-  { key: 'product', label: 'Sản phẩm', className: 'px-5 py-3 font-medium' },
-  { key: 'category', label: 'Danh mục', className: 'px-4 py-3 font-medium' },
-  { key: 'price', label: 'Giá bán', className: 'px-4 py-3 text-right font-medium' },
-  { key: 'stock', label: 'Tồn kho', className: 'px-4 py-3 text-center font-medium' },
-  { key: 'status', label: 'Trạng thái', className: 'px-4 py-3 text-center font-medium' },
-  { key: 'actions', label: 'Thao tác', className: 'px-5 py-3 text-right font-medium' },
+  { key: 'product', label: 'Sản phẩm', className: 'px-5 py-3 font-normal' },
+  { key: 'category', label: 'Danh mục', className: 'px-4 py-3 font-normal' },
+  { key: 'price', label: 'Giá bán', className: 'px-4 py-3 text-right font-normal' },
+  { key: 'stock', label: 'Tồn kho', className: 'px-4 py-3 text-center font-normal' },
+  { key: 'status', label: 'Trạng thái', className: 'px-4 py-3 text-center font-normal' },
+  { key: 'actions', label: 'Thao tác', className: 'px-5 py-3 text-right font-normal' },
 ]
 </script>
 
@@ -79,16 +79,16 @@ const tableColumns = [
                   :alt="row.product.name"
                   class="size-full object-cover"
                 />
-                <span v-else class="grid size-full place-items-center text-sm font-bold text-orange-400">
+                <span v-else class="grid size-full place-items-center text-sm font-normal text-orange-400">
                   SP
                 </span>
               </div>
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <p class="truncate font-medium text-slate-900">{{ row.product.name }}</p>
+                  <p class="truncate font-normal text-slate-900">{{ row.product.name }}</p>
                   <span
                     v-if="row.product.badge"
-                    class="rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-medium text-orange-600"
+                    class="rounded-full bg-orange-50 px-2 py-0.5 text-[11px] font-normal text-orange-600"
                   >
                     {{ row.product.badge }}
                   </span>
@@ -102,7 +102,7 @@ const tableColumns = [
                 </p>
                 <p
                   v-if="row.product.activePromotion"
-                  class="mt-1 truncate text-[11px] font-medium text-orange-600"
+                  class="mt-1 truncate text-[11px] font-normal text-orange-600"
                 >
                   Đang thuộc: {{ row.product.activePromotion.name }}
                   <span class="font-normal text-slate-400">
@@ -120,7 +120,7 @@ const tableColumns = [
             </p>
           </td>
 
-          <td class="px-4 py-3.5 text-right font-medium">
+          <td class="px-4 py-3.5 text-right font-normal">
             <template v-if="row.priceSummary.hasSale">
               <p class="text-orange-600">{{ row.priceSummary.saleLabel }}</p>
               <p class="mt-0.5 text-xs font-normal text-slate-400 line-through">
@@ -139,7 +139,7 @@ const tableColumns = [
             <div class="inline-flex flex-col items-center gap-1">
               <button
                 type="button"
-                class="cursor-pointer text-sm font-medium text-blue-600 transition hover:text-blue-700 hover:underline"
+                class="cursor-pointer text-sm font-normal text-blue-600 transition hover:text-blue-700 hover:underline"
                 title="Bấm để cập nhật nhanh tồn kho"
                 @click="$emit('quick-stock', row.product)"
               >
@@ -154,7 +154,7 @@ const tableColumns = [
           <td class="px-4 py-3.5 text-center">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition"
+              class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-normal transition"
               :class="
                 row.product.status === 'active'
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
@@ -162,10 +162,6 @@ const tableColumns = [
               "
               @click="$emit('toggle-status', row.product)"
             >
-              <span
-                class="size-1.5 rounded-full"
-                :class="row.product.status === 'active' ? 'bg-emerald-500' : 'bg-slate-400'"
-              ></span>
               {{ row.product.status === 'active' ? 'Đang bán' : 'Đang ẩn' }}
             </button>
           </td>

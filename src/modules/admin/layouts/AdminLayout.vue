@@ -20,6 +20,8 @@ const navItems = computed(() => {
   ]
   if (isExactAdmin.value) {
     items.push(
+      { to: '/admin/production', label: 'Sản xuất' },
+      { to: '/admin/stock-history', label: 'Sổ kho' },
       { to: '/admin/products', label: 'Sản phẩm' },
       { to: '/admin/categories', label: 'Danh mục' },
       { to: '/admin/promotions', label: 'Giảm giá' }

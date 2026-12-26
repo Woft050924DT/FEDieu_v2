@@ -5,8 +5,10 @@ import AdminCustomersPage from '../modules/admin/pages/AdminCustomersPage.vue'
 import AdminDashboardPage from '../modules/admin/pages/AdminDashboardPage.vue'
 import AdminLoginPage from '../modules/admin/pages/AdminLoginPage.vue'
 import AdminOrdersPage from '../modules/admin/pages/AdminOrdersPage.vue'
+import AdminProductionPage from '../modules/admin/pages/AdminProductionPage.vue'
 import AdminProductsPage from '../modules/admin/pages/AdminProductsPage.vue'
 import AdminPromotionsPage from '../modules/admin/pages/AdminPromotionsPage.vue'
+import AdminStockHistoryPage from '../modules/admin/pages/AdminStockHistoryPage.vue'
 import LoginPage from '../modules/auth/pages/LoginPage.vue'
 import RegisterPage from '../modules/auth/pages/RegisterPage.vue'
 import ProductDetailRoutePage from '../modules/products/pages/ProductDetailRoutePage.vue'
@@ -51,6 +53,18 @@ const router = createRouter({
           name: 'admin-orders',
           component: AdminOrdersPage,
           meta: { title: 'Quản lý đơn hàng' },
+        },
+        {
+          path: 'production',
+          name: 'admin-production',
+          component: AdminProductionPage,
+          meta: { title: 'Sản xuất & nhập kho', requiresExactAdmin: true },
+        },
+        {
+          path: 'stock-history',
+          name: 'admin-stock-history',
+          component: AdminStockHistoryPage,
+          meta: { title: 'Sổ lịch sử kho', requiresExactAdmin: true },
         },
         {
           path: 'products',

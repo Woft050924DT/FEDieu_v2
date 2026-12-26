@@ -75,12 +75,20 @@ export function useAdminProducts() {
   async function updateProductStockQuick(id, stockPayload, hasVariants = false) {
     const body = hasVariants
       ? {
-          variants: Object.entries(stockPayload).map(([variantId, stock]) => ({
-            id: variantId,
-            stock: Number(stock),
+          reason: stockPayload.reason || '',
+          variants: (stockPayload.variants || []).map((v) => ({
+            id: v.id,
+            stock: Number(v.stock),
+            ...(v.avgCost !== undefined && v.avgCost !== '' ? { avgCost: Number(v.avgCost) } : {}),
           })),
         }
-      : { stock: Number(stockPayload.stock) }
+      : {
+          stock: Number(stockPayload.stock),
+          reason: stockPayload.reason || '',
+          ...(stockPayload.avgCost !== undefined && stockPayload.avgCost !== ''
+            ? { avgCost: Number(stockPayload.avgCost) }
+            : {}),
+        }
 
     const res = await adminProductApi.updateStock(id, body)
     if (res.error) return { data: null, error: res.error }

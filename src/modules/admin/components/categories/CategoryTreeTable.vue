@@ -7,12 +7,12 @@ defineProps({
 defineEmits(['toggle-collapse', 'toggle-active', 'add-child', 'edit', 'delete'])
 
 const tableColumns = [
-  { key: 'name', label: 'Tên danh mục', className: 'px-5 py-3 font-medium' },
-  { key: 'code', label: 'Mã danh mục', className: 'px-4 py-3 font-medium' },
-  { key: 'products', label: 'Sản phẩm', className: 'px-4 py-3 text-center font-medium' },
-  { key: 'status', label: 'Trạng thái', className: 'px-4 py-3 text-center font-medium' },
-  { key: 'note', label: 'Ghi chú', className: 'px-4 py-3 font-medium' },
-  { key: 'actions', label: 'Thao tác', className: 'px-5 py-3 text-right font-medium' },
+  { key: 'name', label: 'Tên danh mục', className: 'px-5 py-3 font-normal' },
+  { key: 'code', label: 'Mã danh mục', className: 'px-4 py-3 font-normal' },
+  { key: 'products', label: 'Sản phẩm', className: 'px-4 py-3 text-center font-normal' },
+  { key: 'status', label: 'Trạng thái', className: 'px-4 py-3 text-center font-normal' },
+  { key: 'note', label: 'Ghi chú', className: 'px-4 py-3 font-normal' },
+  { key: 'actions', label: 'Thao tác', className: 'px-5 py-3 text-right font-normal' },
 ]
 </script>
 
@@ -64,7 +64,7 @@ const tableColumns = [
                   />
                 </svg>
                 <span
-                  class="truncate font-medium group-hover:underline"
+                  class="truncate font-normal group-hover:underline"
                   :class="{ 'line-through text-slate-400': !cat.effectivelyActive }"
                 >
                   {{ cat.name }}
@@ -98,13 +98,13 @@ const tableColumns = [
             </div>
           </td>
 
-          <td class="whitespace-nowrap px-4 py-3.5 text-sm font-medium text-slate-700">
+          <td class="whitespace-nowrap px-4 py-3.5 text-sm font-normal text-slate-700">
             {{ cat.code }}
           </td>
 
           <td class="px-4 py-3.5 text-center">
             <span
-              class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700"
+              class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-normal text-slate-700"
               :title="`Trực tiếp: ${cat.directProductCount} · Gồm cả danh mục con: ${cat.totalProductCount}`"
             >
               {{ cat.totalProductCount }}
@@ -114,7 +114,7 @@ const tableColumns = [
           <td class="px-4 py-3.5 text-center">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition"
+              class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-normal transition"
               :class="
                 !cat.isActive
                   ? 'border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200'
@@ -124,10 +124,6 @@ const tableColumns = [
               "
               @click="$emit('toggle-active', cat)"
             >
-              <span
-                class="size-1.5 rounded-full"
-                :class="!cat.isActive ? 'bg-slate-400' : !cat.effectivelyActive ? 'bg-amber-500' : 'bg-emerald-500'"
-              ></span>
               {{ !cat.isActive ? 'Đang ẩn' : !cat.effectivelyActive ? 'Ẩn theo cha' : 'Đang hiện' }}
             </button>
           </td>

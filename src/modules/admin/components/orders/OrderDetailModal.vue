@@ -81,10 +81,9 @@ function advanceStatus() {
         <div class="flex flex-wrap items-center gap-2.5">
           <h3 class="text-lg font-semibold text-slate-900">Đơn hàng #{{ order.code }}</h3>
           <span
-            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
+            class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-normal"
             :class="statusMeta?.badgeClass"
           >
-            <span class="size-1.5 rounded-full" :class="statusMeta?.dotClass"></span>
             {{ statusMeta?.label }}
           </span>
         </div>

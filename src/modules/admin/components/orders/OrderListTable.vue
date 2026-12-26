@@ -11,16 +11,16 @@ defineProps({
   busyOrderId: { type: String, default: null },
 })
 
-defineEmits(['view', 'advance-status', 'toggle-payment'])
+defineEmits(['view', 'advance-status'])
 
 const tableColumns = [
-  { key: 'code', label: 'Mã đơn', className: 'px-5 py-3 font-medium' },
-  { key: 'customer', label: 'Khách hàng', className: 'px-4 py-3 font-medium' },
-  { key: 'items', label: 'Sản phẩm', className: 'px-4 py-3 font-medium' },
-  { key: 'payment', label: 'Thanh toán', className: 'px-4 py-3 font-medium' },
-  { key: 'total', label: 'Tổng tiền', className: 'px-4 py-3 text-right font-medium' },
-  { key: 'status', label: 'Trạng thái', className: 'px-4 py-3 text-center font-medium' },
-  { key: 'actions', label: 'Thao tác', className: 'px-5 py-3 text-right font-medium' },
+  { key: 'code', label: 'Mã đơn', className: 'px-5 py-3 font-normal' },
+  { key: 'customer', label: 'Khách hàng', className: 'px-4 py-3 font-normal' },
+  { key: 'items', label: 'Sản phẩm', className: 'px-4 py-3 font-normal' },
+  { key: 'payment', label: 'Thanh toán', className: 'px-4 py-3 font-normal' },
+  { key: 'total', label: 'Tổng tiền', className: 'px-4 py-3 text-right font-normal' },
+  { key: 'status', label: 'Trạng thái', className: 'px-4 py-3 text-center font-normal' },
+  { key: 'actions', label: 'Thao tác', className: 'px-5 py-3 text-right font-normal' },
 ]
 </script>
 
@@ -47,7 +47,7 @@ const tableColumns = [
           <td class="whitespace-nowrap px-5 py-3.5">
             <button
               type="button"
-              class="cursor-pointer font-medium text-blue-600 transition hover:text-blue-700 hover:underline"
+              class="cursor-pointer font-normal text-blue-600 transition hover:text-blue-700 hover:underline"
               title="Bấm để xem chi tiết đơn hàng"
               @click="$emit('view', order)"
             >
@@ -57,7 +57,7 @@ const tableColumns = [
           </td>
 
           <td class="px-4 py-3.5">
-            <p class="font-medium text-slate-900">{{ order.customerName }}</p>
+            <p class="font-normal text-slate-900">{{ order.customerName }}</p>
             <p class="mt-0.5 text-xs text-slate-500">{{ order.phone }}</p>
           </td>
 
@@ -68,47 +68,23 @@ const tableColumns = [
 
           <td class="whitespace-nowrap px-4 py-3.5">
             <p class="text-slate-800">{{ PAYMENT_METHOD_LABELS[order.paymentMethod] }}</p>
-            <button
-              type="button"
-              :disabled="
-                order.status === 'cancelled' ||
-                order.status === 'completed' ||
-                busyOrderId === order.id
-              "
-              class="mt-0.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60"
-              :class="
-                order.status === 'cancelled' || order.status === 'completed'
-                  ? getOrderPaymentDisplay(order).textClass
-                  : order.paymentStatus === 'paid'
-                    ? 'text-emerald-600 hover:underline'
-                    : 'text-blue-600 hover:text-blue-700 hover:underline'
-              "
-              :title="
-                order.status === 'cancelled'
-                  ? 'Đơn đã hủy'
-                  : order.status === 'completed'
-                    ? 'Đơn đã hoàn thành'
-                    : 'Bấm để cập nhật trạng thái thanh toán'
-              "
-              @click="$emit('toggle-payment', order)"
+            <span
+              class="mt-1 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-normal"
+              :class="getOrderPaymentDisplay(order).badgeClass"
             >
               {{ getOrderPaymentDisplay(order).label }}
-            </button>
+            </span>
           </td>
 
-          <td class="whitespace-nowrap px-4 py-3.5 text-right font-medium text-slate-900">
+          <td class="whitespace-nowrap px-4 py-3.5 text-right font-normal text-slate-900">
             {{ formatCurrency(order.total) }}
           </td>
 
           <td class="whitespace-nowrap px-4 py-3.5 text-center">
             <span
-              class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium"
+              class="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-normal"
               :class="ORDER_STATUS_CONFIG[order.status]?.badgeClass"
             >
-              <span
-                class="size-1.5 rounded-full"
-                :class="ORDER_STATUS_CONFIG[order.status]?.dotClass"
-              ></span>
               {{ ORDER_STATUS_CONFIG[order.status]?.label }}
             </span>
           </td>

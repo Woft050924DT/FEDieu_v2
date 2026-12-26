@@ -16,13 +16,13 @@ const props = defineProps({
 defineEmits(['edit', 'toggle', 'delete'])
 
 const tableColumns = [
-  { key: 'name', label: 'Chương trình', className: 'px-5 py-3 font-medium' },
-  { key: 'discount', label: 'Mức giảm', className: 'px-4 py-3 font-medium' },
-  { key: 'time', label: 'Thời gian áp dụng', className: 'px-4 py-3 font-medium' },
-  { key: 'products', label: 'Sản phẩm', className: 'px-4 py-3 text-center font-medium' },
-  { key: 'report', label: 'Hiệu quả', className: 'px-4 py-3 text-right font-medium' },
-  { key: 'status', label: 'Trạng thái', className: 'px-4 py-3 text-center font-medium' },
-  { key: 'actions', label: 'Thao tác', className: 'px-5 py-3 text-right font-medium' },
+  { key: 'name', label: 'Chương trình', className: 'px-5 py-3 font-normal' },
+  { key: 'discount', label: 'Mức giảm', className: 'px-4 py-3 font-normal' },
+  { key: 'time', label: 'Thời gian áp dụng', className: 'px-4 py-3 font-normal' },
+  { key: 'products', label: 'Sản phẩm', className: 'px-4 py-3 text-center font-normal' },
+  { key: 'report', label: 'Hiệu quả', className: 'px-4 py-3 text-right font-normal' },
+  { key: 'status', label: 'Trạng thái', className: 'px-4 py-3 text-center font-normal' },
+  { key: 'actions', label: 'Thao tác', className: 'px-5 py-3 text-right font-normal' },
 ]
 
 const promotionRows = computed(() =>
@@ -61,7 +61,7 @@ const promotionRows = computed(() =>
             <div class="min-w-0 max-w-xs">
               <button
                 type="button"
-                class="block max-w-full truncate text-left font-medium text-slate-900 hover:text-orange-600"
+                class="block max-w-full truncate text-left font-normal text-slate-900 hover:text-orange-600"
                 @click="$emit('edit', row.promo)"
               >
                 {{ row.promo.name }}
@@ -73,7 +73,7 @@ const promotionRows = computed(() =>
           </td>
 
           <td class="px-4 py-3.5">
-            <span class="inline-flex items-center rounded-lg bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700">
+            <span class="inline-flex items-center rounded-lg bg-orange-50 px-2.5 py-1 text-xs font-normal text-orange-700">
               {{ row.valueLabel }}
             </span>
           </td>
@@ -84,11 +84,11 @@ const promotionRows = computed(() =>
           </td>
 
           <td class="px-4 py-3.5 text-center">
-            <span class="font-medium text-slate-800">{{ row.promo.productIds?.length || 0 }} SP</span>
+            <span class="font-normal text-slate-800">{{ row.promo.productIds?.length || 0 }} SP</span>
           </td>
 
           <td class="px-4 py-3.5 text-right text-xs">
-            <p class="font-medium text-slate-900">{{ row.promo.stats?.orderCount || 0 }} đơn</p>
+            <p class="font-normal text-slate-900">{{ row.promo.stats?.orderCount || 0 }} đơn</p>
             <p class="mt-0.5 text-slate-400">
               Giảm {{ formatCurrency(row.promo.stats?.discountTotal || 0) }}
             </p>
@@ -97,17 +97,16 @@ const promotionRows = computed(() =>
           <td class="px-4 py-3.5 text-center">
             <div class="inline-flex flex-col items-center gap-1.5">
               <span
-                class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-normal"
                 :class="row.statusMeta.badgeClass"
               >
-                <span class="size-1.5 rounded-full" :class="row.statusMeta.dotClass"></span>
                 {{ row.statusMeta.label }}
               </span>
               <button
                 v-if="row.canToggle"
                 type="button"
                 :disabled="busyId === row.promo.id"
-                class="text-[11px] font-medium text-slate-500 underline-offset-2 transition hover:text-slate-900 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                class="text-[11px] font-normal text-slate-500 underline-offset-2 transition hover:text-slate-900 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
                 @click="$emit('toggle', row.promo)"
               >
                 {{ row.promo.isActive ? 'Tắt chương trình' : 'Bật lại' }}

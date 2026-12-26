@@ -42,11 +42,11 @@ defineEmits(['open-picker', 'remove-product', 'remove-invalid'])
       <table class="w-full min-w-[560px] text-left text-sm">
         <thead class="border-b border-slate-100 bg-slate-50/70 text-xs text-slate-500">
           <tr>
-            <th class="px-5 py-2.5 font-medium">Sản phẩm</th>
-            <th class="px-4 py-2.5 text-right font-medium">Giá gốc</th>
-            <th class="px-4 py-2.5 text-right font-medium">Giá sau giảm</th>
-            <th class="px-4 py-2.5 font-medium">Kiểm tra</th>
-            <th class="px-4 py-2.5 text-right font-medium">Gỡ</th>
+            <th class="px-5 py-2.5 font-normal">Sản phẩm</th>
+            <th class="px-4 py-2.5 text-right font-normal">Giá gốc</th>
+            <th class="px-4 py-2.5 text-right font-normal">Giá sau giảm</th>
+            <th class="px-4 py-2.5 font-normal">Kiểm tra</th>
+            <th class="px-4 py-2.5 text-right font-normal">Gỡ</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -66,7 +66,7 @@ defineEmits(['open-picker', 'remove-product', 'remove-invalid'])
                   />
                 </div>
                 <div class="min-w-0">
-                  <p class="truncate text-xs font-medium text-slate-900">{{ row.product.name }}</p>
+                  <p class="truncate text-xs font-normal text-slate-900">{{ row.product.name }}</p>
                   <p class="text-[11px] text-slate-400">
                     {{
                       row.product.variants?.length
@@ -80,15 +80,14 @@ defineEmits(['open-picker', 'remove-product', 'remove-invalid'])
             <td class="px-4 py-3 text-right text-xs text-slate-500 line-through">
               {{ row.originalLabel }}
             </td>
-            <td class="px-4 py-3 text-right text-xs font-semibold text-orange-600">
+            <td class="px-4 py-3 text-right text-xs font-normal text-orange-600">
               {{ row.saleLabel }}
             </td>
             <td class="px-4 py-3 text-xs">
-              <span v-if="row.valid" class="inline-flex items-center gap-1 text-emerald-700">
-                <span class="size-1.5 rounded-full bg-emerald-500"></span>
+              <span v-if="row.valid" class="inline-flex items-center text-emerald-700">
                 Hợp lệ
               </span>
-              <span v-else class="font-medium text-rose-600">{{ row.reason }}</span>
+              <span v-else class="font-normal text-rose-600">{{ row.reason }}</span>
             </td>
             <td class="px-4 py-3 text-right">
               <button

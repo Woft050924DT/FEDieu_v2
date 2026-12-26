@@ -67,10 +67,10 @@ defineEmits(['close'])
           <table v-else class="w-full text-left text-sm">
             <thead class="border-b border-slate-100 bg-slate-50/70 text-xs text-slate-500">
               <tr>
-                <th class="px-4 py-2.5 font-medium">Mã đơn</th>
-                <th class="px-4 py-2.5 font-medium">Sản phẩm</th>
-                <th class="px-4 py-2.5 text-right font-medium">Tổng tiền</th>
-                <th class="px-4 py-2.5 text-right font-medium">Trạng thái</th>
+                <th class="px-4 py-2.5 font-normal">Mã đơn</th>
+                <th class="px-4 py-2.5 font-normal">Sản phẩm</th>
+                <th class="px-4 py-2.5 text-right font-normal">Tổng tiền</th>
+                <th class="px-4 py-2.5 text-right font-normal">Trạng thái</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -78,7 +78,7 @@ defineEmits(['close'])
                 <td class="whitespace-nowrap px-4 py-3">
                   <RouterLink
                     :to="{ name: 'admin-orders', query: { code: order.code } }"
-                    class="font-medium text-blue-600 hover:text-blue-700 hover:underline"
+                    class="font-normal text-blue-600 hover:text-blue-700 hover:underline"
                     @click="$emit('close')"
                   >
                     #{{ order.code }}
@@ -88,12 +88,12 @@ defineEmits(['close'])
                 <td class="max-w-[200px] truncate px-4 py-3 text-xs text-slate-600" :title="order.itemSummary">
                   {{ order.itemSummary }}
                 </td>
-                <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-900">
+                <td class="whitespace-nowrap px-4 py-3 text-right font-normal text-slate-900">
                   {{ formatCurrency(order.total) }}
                 </td>
                 <td class="whitespace-nowrap px-4 py-3 text-right">
                   <span
-                    class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                    class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-normal"
                     :class="ORDER_STATUS_CONFIG[order.status]?.badgeClass"
                   >
                     {{ ORDER_STATUS_CONFIG[order.status]?.label }}

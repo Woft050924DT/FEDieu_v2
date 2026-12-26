@@ -66,9 +66,12 @@ defineProps({
             </td>
             <td class="px-5 py-3.5">
               <p class="text-slate-800">{{ PAYMENT_METHOD_LABELS[order.paymentMethod] }}</p>
-              <p class="mt-0.5 text-xs" :class="getOrderPaymentDisplay(order).textClass">
+              <span
+                class="mt-1 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-normal"
+                :class="getOrderPaymentDisplay(order).badgeClass"
+              >
                 {{ getOrderPaymentDisplay(order).label }}
-              </p>
+              </span>
             </td>
             <td class="px-5 py-3.5 text-right font-normal text-slate-900">
               {{ formatPrice(order.total) }}

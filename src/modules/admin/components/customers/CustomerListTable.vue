@@ -8,13 +8,13 @@ defineProps({
 defineEmits(['view-orders'])
 
 const tableColumns = [
-  { key: 'name', label: 'Khách hàng', className: 'px-5 py-3 font-medium' },
-  { key: 'phone', label: 'Số điện thoại', className: 'px-4 py-3 font-medium' },
-  { key: 'address', label: 'Địa chỉ gần nhất', className: 'px-4 py-3 font-medium' },
-  { key: 'orders', label: 'Số đơn', className: 'px-4 py-3 text-center font-medium' },
-  { key: 'spent', label: 'Tổng chi tiêu', className: 'px-4 py-3 text-right font-medium' },
-  { key: 'lastOrder', label: 'Đặt gần nhất', className: 'px-4 py-3 text-right font-medium' },
-  { key: 'actions', label: 'Thao tác', className: 'px-5 py-3 text-right font-medium' },
+  { key: 'name', label: 'Khách hàng', className: 'px-5 py-3 font-normal' },
+  { key: 'phone', label: 'Số điện thoại', className: 'px-4 py-3 font-normal' },
+  { key: 'address', label: 'Địa chỉ gần nhất', className: 'px-4 py-3 font-normal' },
+  { key: 'orders', label: 'Số đơn', className: 'px-4 py-3 text-center font-normal' },
+  { key: 'spent', label: 'Tổng chi tiêu', className: 'px-4 py-3 text-right font-normal' },
+  { key: 'lastOrder', label: 'Đặt gần nhất', className: 'px-4 py-3 text-right font-normal' },
+  { key: 'actions', label: 'Thao tác', className: 'px-5 py-3 text-right font-normal' },
 ]
 </script>
 
@@ -39,7 +39,7 @@ const tableColumns = [
           class="transition hover:bg-slate-50/60"
         >
           <td class="whitespace-nowrap px-5 py-3.5">
-            <p class="font-medium text-slate-900">{{ customer.customerName }}</p>
+            <p class="font-normal text-slate-900">{{ customer.customerName }}</p>
             <p class="mt-0.5 text-xs text-slate-400">
               Hoàn thành: {{ customer.completedOrders }}
               <span v-if="customer.cancelledOrders > 0" class="text-rose-500">
@@ -59,7 +59,7 @@ const tableColumns = [
           <td class="whitespace-nowrap px-4 py-3.5 text-center">
             <button
               type="button"
-              class="cursor-pointer font-medium text-blue-600 transition hover:text-blue-700 hover:underline"
+              class="cursor-pointer font-normal text-blue-600 transition hover:text-blue-700 hover:underline"
               title="Bấm để xem lịch sử đơn hàng"
               @click="$emit('view-orders', customer)"
             >
@@ -67,7 +67,7 @@ const tableColumns = [
             </button>
           </td>
 
-          <td class="whitespace-nowrap px-4 py-3.5 text-right font-medium text-slate-900">
+          <td class="whitespace-nowrap px-4 py-3.5 text-right font-normal text-slate-900">
             {{ formatCurrency(customer.totalSpent) }}
           </td>
 

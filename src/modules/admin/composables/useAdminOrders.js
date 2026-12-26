@@ -45,16 +45,43 @@ export const PAYMENT_METHOD_LABELS = {
 }
 
 export function getOrderPaymentDisplay(order) {
-  if (!order) return { label: '', textClass: 'text-slate-400' }
+  if (!order) {
+    return {
+      label: '',
+      textClass: 'text-slate-400',
+      badgeClass: 'border-slate-200 bg-slate-100 text-slate-500',
+      dotClass: 'bg-slate-400',
+    }
+  }
   if (order.status === 'cancelled') {
     if (order.paymentStatus === 'paid') {
-      return { label: 'Đã thanh toán (Cần hoàn tiền)', textClass: 'text-amber-600' }
+      return {
+        label: 'Đã thanh toán (Cần hoàn tiền)',
+        textClass: 'text-amber-600',
+        badgeClass: 'border-amber-200 bg-amber-50 text-amber-700',
+        dotClass: 'bg-amber-500',
+      }
     }
-    return { label: 'Không thu', textClass: 'text-slate-400' }
+    return {
+      label: 'Không thu',
+      textClass: 'text-slate-500',
+      badgeClass: 'border-slate-200 bg-slate-100 text-slate-500',
+      dotClass: 'bg-slate-400',
+    }
   }
   return order.paymentStatus === 'paid'
-    ? { label: 'Đã thanh toán', textClass: 'text-emerald-600' }
-    : { label: 'Chưa thu', textClass: 'text-amber-600' }
+    ? {
+        label: 'Đã thanh toán',
+        textClass: 'text-emerald-600',
+        badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+        dotClass: 'bg-emerald-500',
+      }
+    : {
+        label: 'Chưa thu',
+        textClass: 'text-amber-600',
+        badgeClass: 'border-amber-200 bg-amber-50 text-amber-700',
+        dotClass: 'bg-amber-500',
+      }
 }
 
 // State dùng chung cho badge số đơn chờ xác nhận ở AdminLayout sidebar

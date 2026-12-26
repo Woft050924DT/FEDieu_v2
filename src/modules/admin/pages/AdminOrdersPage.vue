@@ -236,7 +236,6 @@ async function handleTogglePayment(order) {
           :busy-order-id="busyOrderId"
           @view="openDetail"
           @advance-status="handleAdvanceStatus"
-          @toggle-payment="handleTogglePayment"
         />
         <BasePagination
           v-if="pagination.total > 0"

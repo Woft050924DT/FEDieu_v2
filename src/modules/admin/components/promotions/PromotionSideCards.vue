@@ -43,10 +43,9 @@ defineEmits(['update:isActive'])
         <div class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5 text-xs">
           <span class="text-slate-500">Trạng thái hiển thị</span>
           <span
-            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium"
+            class="inline-flex items-center rounded-full border px-2.5 py-0.5 font-normal"
             :class="statusPreview.badgeClass"
           >
-            <span class="size-1.5 rounded-full" :class="statusPreview.dotClass"></span>
             {{ statusPreview.label }}
           </span>
         </div>
